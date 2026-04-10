@@ -1,0 +1,229 @@
+﻿@{
+    ViewData["Title"] = "Registration Successful";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        body {
+            padding-top: 0;
+        }
+
+        main {
+            margin-top: 0;
+        }
+
+        .page {
+            display: flex;
+            width: 100%;
+            min-height: calc(100vh - 68px);
+            align-items: center;
+            justify-content: center;
+            background: var(--navy);
+            position: relative;
+            overflow: hidden;
+        }
+
+            .page::before {
+                content: '';
+                position: absolute;
+                width: 380px;
+                height: 380px;
+                border-radius: 50%;
+                border: 60px solid rgba(14,165,160,.12);
+                top: -120px;
+                left: -120px;
+            }
+
+            .page::after {
+                content: '';
+                position: absolute;
+                width: 260px;
+                height: 260px;
+                border-radius: 50%;
+                border: 40px solid rgba(245,200,66,.1);
+                bottom: -80px;
+                right: -80px;
+            }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 3rem 1.5rem;
+            z-index: 1;
+            width: 100%;
+            max-width: 520px;
+            animation: fadeUp .55s ease both;
+        }
+
+        /* ── Checkmark circle ── */
+        .success-icon {
+            width: 88px;
+            height: 88px;
+            background: rgba(14,165,160,.15);
+            border: 2px solid rgba(14,165,160,.35);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.6rem;
+            margin-bottom: 1.8rem;
+            animation: popIn .5s cubic-bezier(.175,.885,.32,1.275) .2s both;
+        }
+
+        @@keyframes popIn {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .panel h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 4vw, 2.4rem);
+            color: #fff;
+            line-height: 1.2;
+            margin-bottom: .9rem;
+        }
+
+            .panel h1 span {
+                color: var(--gold);
+            }
+
+        .panel p {
+            font-size: .95rem;
+            color: rgba(255,255,255,.55);
+            line-height: 1.7;
+            margin-bottom: 2rem;
+            max-width: 400px;
+        }
+
+        /* ── Card with next steps ── */
+        .steps-card {
+            background: rgba(255,255,255,.06);
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 16px;
+            padding: 1.5rem 1.8rem;
+            width: 100%;
+            margin-bottom: 2rem;
+            text-align: left;
+        }
+
+            .steps-card h3 {
+                font-size: .75rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: .1em;
+                color: var(--teal2);
+                margin-bottom: 1rem;
+            }
+
+        .step-row {
+            display: flex;
+            align-items: flex-start;
+            gap: .9rem;
+            margin-bottom: .85rem;
+        }
+
+            .step-row:last-child {
+                margin-bottom: 0;
+            }
+
+        .step-num {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            background: rgba(14,165,160,.2);
+            border: 1px solid rgba(14,165,160,.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .72rem;
+            font-weight: 700;
+            color: var(--teal2);
+        }
+
+        .step-text {
+            font-size: .85rem;
+            color: rgba(255,255,255,.6);
+            line-height: 1.5;
+        }
+
+            .step-text strong {
+                color: rgba(255,255,255,.85);
+            }
+
+        /* ── Buttons ── */
+        .btn-login {
+            display: inline-block;
+            padding: .9rem 2.4rem;
+            background: var(--gold);
+            color: var(--navy);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: .04em;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform .15s, box-shadow .15s;
+        }
+
+            .btn-login:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 24px rgba(245,200,66,.4);
+            }
+
+        .btn-home {
+            display: inline-block;
+            margin-top: .8rem;
+            font-size: .85rem;
+            color: rgba(255,255,255,.45);
+            text-decoration: none;
+            transition: color .2s;
+        }
+
+            .btn-home:hover {
+                color: rgba(255,255,255,.75);
+            }
+    </style>
+}
+
+<div class="page">
+    <div class="panel">
+
+        <div class="success-icon">✓</div>
+
+        <h1>You're <span>registered!</span></h1>
+        <p>Your account has been created successfully. You can now log in to the CCS Sit-In Monitoring System.</p>
+
+        <div class="steps-card">
+            <h3>What's next</h3>
+            <div class="step-row">
+                <div class="step-num">1</div>
+                <div class="step-text"><strong>Log in</strong> using your email and the password you just set.</div>
+            </div>
+            <div class="step-row">
+                <div class="step-num">2</div>
+                <div class="step-text"><strong>Complete your profile</strong> if prompted by your administrator.</div>
+            </div>
+            <div class="step-row">
+                <div class="step-num">3</div>
+                <div class="step-text"><strong>Check your schedule</strong> and sit-in sessions assigned to you.</div>
+            </div>
+        </div>
+
+        <a asp-action="Login" asp-controller="Account" class="btn-login">Go to Login →</a>
+        <a asp-action="Index" asp-controller="Home" class="btn-home">← Back to Home</a>
+
+    </div>
+</div>

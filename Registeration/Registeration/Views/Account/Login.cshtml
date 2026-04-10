@@ -1,0 +1,201 @@
+@model Registration.Models.LoginModel
+
+@{
+    ViewData["Title"] = "Login";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+<style>
+
+body { padding-top: 0; }
+main { margin-top: 0; }
+
+.page {
+  display: flex;
+  width: 100%;
+  min-height: calc(100vh - 68px);
+  align-items: center;
+  justify-content: center;
+  background: var(--navy);
+  position: relative;
+  overflow: hidden;
+}
+
+.page::before {
+  content: ''; position: absolute; width: 380px; height: 380px; border-radius: 50%;
+  border: 60px solid rgba(14,165,160,.12); top: -120px; left: -120px;
+}
+.page::after {
+  content: ''; position: absolute; width: 260px; height: 260px; border-radius: 50%;
+  border: 40px solid rgba(245,200,66,.1); bottom: -80px; right: -80px;
+}
+
+.panel-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 1.5rem;
+  z-index: 1;
+  width: 100%;
+}
+
+.brand {
+  display: flex; align-items: center; gap: .75rem;
+  margin-bottom: 2.5rem; flex-direction: row;
+}
+.brand-icon {
+  width: 38px; height: 38px; background: #ffffff;
+  border: 2px solid rgba(255,255,255,0.4); border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 3px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); flex-shrink: 0;
+}
+.brand-icon img { width: 100%; height: 100%; object-fit: contain; }
+.brand-name { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: #fff; letter-spacing: -.5px; }
+
+.panel-center h1 {
+  font-family: 'Playfair Display', serif; font-size: 1.9rem;
+  color: #fff; text-align: center; line-height: 1.25;
+  margin-bottom: 2rem;
+}
+.panel-center h1 span { color: var(--gold); background: rgba(245,200,66,.15); border-radius: 4px; padding: 0 .3em; }
+
+/* ── Form Card ── */
+.form-card {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 16px;
+  padding: 2rem 2.2rem;
+  width: 100%; max-width: 420px;
+  backdrop-filter: blur(4px);
+}
+
+.field-group { margin-bottom: 1.1rem; }
+.field-group label {
+  display: block; font-size: .78rem; font-weight: 600;
+  color: rgba(255,255,255,.6); text-transform: uppercase;
+  letter-spacing: .06em; margin-bottom: .4rem;
+}
+.input-wrap { position: relative; }
+.input-wrap input {
+  width: 100%; padding: .75rem 1rem;
+  background: rgba(255,255,255,.92);
+  border: 2px solid transparent; border-radius: 10px;
+  font-family: 'DM Sans', sans-serif; font-size: .95rem; color: var(--text);
+  outline: none; transition: border-color .2s, box-shadow .2s;
+}
+.input-wrap input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(14,165,160,.2); }
+.input-wrap input.input-validation-error { border-color: var(--error); box-shadow: 0 0 0 3px rgba(224,76,90,.2); }
+
+/* Remember Me */
+.remember-row {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 1.2rem;
+}
+.remember-label {
+  display: flex; align-items: center; gap: .5rem;
+  font-size: .83rem; color: rgba(255,255,255,.6); cursor: pointer;
+}
+.remember-label input[type="checkbox"] {
+  width: 16px; height: 16px; accent-color: var(--teal); cursor: pointer;
+}
+.forgot-link {
+  font-size: .83rem; color: var(--gold);
+  text-decoration: none; font-weight: 600;
+}
+.forgot-link:hover { text-decoration: underline; }
+
+/* Validation */
+.field-validation-error {
+  font-size: .78rem; color: #ff8090;
+  background: rgba(224,76,90,.2); border-radius: 5px;
+  padding: .3rem .7rem; margin-top: .3rem; display: block;
+}
+.validation-summary-errors {
+  background: rgba(224,76,90,.15); border: 1px solid rgba(224,76,90,.3);
+  border-radius: 8px; padding: .8rem 1rem; margin-bottom: 1rem;
+  font-size: .85rem; color: #ff8090;
+}
+.validation-summary-errors ul { list-style: none; padding: 0; margin: 0; }
+
+.btn-login {
+  width: 100%; padding: .85rem;
+  background: var(--gold); color: var(--navy);
+  font-family: 'DM Sans', sans-serif; font-size: 1rem;
+  font-weight: 700; letter-spacing: .04em;
+  border: none; border-radius: 50px; cursor: pointer; margin-top: .2rem;
+  transition: transform .15s, box-shadow .15s, background .15s;
+}
+.btn-login:hover { background: #f7d047; transform: translateY(-1px); box-shadow: 0 6px 22px rgba(245,200,66,.4); }
+
+.register-link { text-align: center; margin-top: 1rem; font-size: .85rem; color: rgba(255,255,255,.55); }
+.register-link a { color: var(--gold); text-decoration: none; font-weight: 600; }
+.register-link a:hover { text-decoration: underline; }
+
+/* Animations */
+.panel-center > * { animation: fadeUp .55s ease both; }
+.brand           { animation-delay: .05s; }
+.panel-center h1 { animation-delay: .15s; }
+.form-card       { animation-delay: .25s; }
+
+@@media (max-width: 480px) {
+  .form-card { padding: 1.5rem 1.2rem; }
+}
+</style>
+}
+
+<div class="page">
+  <div class="panel-center">
+
+    <div class="brand">
+      <div class="brand-icon">
+        <img src="~/images/logo.png" alt="UC Logo" />
+      </div>
+      <span class="brand-name">University of Cebu</span>
+    </div>
+
+        <h1>Welcome back to Sit-In Monitoring System<br /><span>CCS Portal</span></h1>
+
+    <div class="form-card">
+
+      <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+      <form asp-action="Login" asp-controller="Account" method="post" novalidate>
+        @Html.AntiForgeryToken()
+
+        <div class="field-group">
+          <label asp-for="Email"></label>
+          <div class="input-wrap">
+            <input asp-for="Email" placeholder="23772189" autocomplete="email" />
+          </div>
+          <span asp-validation-for="Email" class="field-validation-error"></span>
+        </div>
+
+        <div class="field-group">
+          <label asp-for="Password"></label>
+          <div class="input-wrap">
+            <input asp-for="Password" placeholder="Enter your password" autocomplete="current-password" />
+          </div>
+          <span asp-validation-for="Password" class="field-validation-error"></span>
+        </div>
+
+        <div class="remember-row">
+          <label class="remember-label">
+            <input asp-for="RememberMe" type="checkbox" />
+            Remember me
+          </label>
+          <a asp-action="ForgotPassword" asp-controller="Account" class="forgot-link">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn-login">LOG IN</button>
+      </form>
+
+      <p class="register-link">Don't have an account? <a asp-action="Index" asp-controller="Registration">Register here</a></p>
+    </div>
+
+  </div>
+</div>
+
+@section Scripts {
+  @await Html.PartialAsync("_ValidationScriptsPartial")
+}

@@ -1,0 +1,88 @@
+/* ===================================================
+   EduNest — Global Styles
+   =================================================== */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:   #0D2240;
+  --navy2:  #112B52;
+  --teal:   #0EA5A0;
+  --teal2:  #07C5BF;
+  --gold:   #F5C842;
+  --gold2:  #FFDF6B;
+  --cream:  #FFFDF5;
+  --light:  #EEF6F6;
+  --muted:  #7A8FA6;
+  --text:   #1A2E42;
+  --white:  #ffffff;
+  --border: rgba(13,34,64,.1);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* ── Buttons ── */
+.btn-ghost {
+  padding: .5rem 1.2rem;
+  border: 1.5px solid var(--navy);
+  border-radius: 50px;
+  background: transparent;
+  color: var(--navy);
+  font-family: 'DM Sans', sans-serif;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background .2s, color .2s;
+  display: inline-block;
+}
+.btn-ghost:hover { background: var(--navy); color: #fff; }
+
+.btn-solid {
+  padding: .5rem 1.3rem;
+  background: var(--gold);
+  border: none;
+  border-radius: 50px;
+  color: var(--navy);
+  font-family: 'DM Sans', sans-serif;
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: transform .15s, box-shadow .15s;
+}
+.btn-solid:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(245,200,66,.4); }
+
+/* ── Scroll Reveal ── */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .65s ease, transform .65s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ── Animations ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideDown {
+  from { transform: translateY(-100%); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+@keyframes pulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%      { opacity:.5; transform:scale(1.4); }
+}
+@keyframes blink {
+  0%,100% { opacity:1; }
+  50%     { opacity:0; }
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
