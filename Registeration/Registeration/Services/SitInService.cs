@@ -45,20 +45,21 @@ namespace Registration.Services
     // ── Interface ─────────────────────────────────────────────────────────────
     public interface ISitInService
     {
-        Task<StudentLookupResult>          LookupStudentAsync(string idNumber);
-        Task<(bool ok, string error)>      LogSitInAsync(int studentId, string lab, string pcNumber, string purpose);
-        Task<(bool ok, string error)>      EndSessionAsync(int sitInId);
-        Task<List<SitInRecord>>            GetActiveSessionsAsync();
-        Task<List<SitInRecord>>            GetAllRecordsAsync(string? date = null, string? status = null);
-        Task<List<SitInRecord>>            GetRecordsByStudentAsync(string query);
-        Task<(int active, int today, int completed, int students)> GetStatsAsync();
-        Task<List<StudentSummary>>         GetAllStudentsAsync();
+        Task<StudentLookupResult>                                    LookupStudentAsync(string idNumber);
+        Task<(bool ok, string error)>                                LogSitInAsync(int studentId, string lab, string pcNumber, string purpose);
+        Task<(bool ok, string error)>                                EndSessionAsync(int sitInId);
+        Task<List<SitInRecord>>                                      GetActiveSessionsAsync();
+        Task<List<SitInRecord>>                                      GetAllRecordsAsync(string? date = null, string? status = null);
+        Task<List<SitInRecord>>                                      GetRecordsByStudentAsync(string query);
+        Task<(int active, int today, int completed, int students)>   GetStatsAsync();
+        Task<List<StudentSummary>>                                   GetAllStudentsAsync();
+        Task<(bool ok, string error)>                                ClearAllDataAsync();
     }
 
     // ── Implementation ────────────────────────────────────────────────────────
     public class SitInService : ISitInService
     {
-        private readonly string _dbPath;
+        private readonly string          _dbPath;
         private readonly IStudentService _students;
 
         public SitInService(IConfiguration cfg, IStudentService students)
@@ -177,10 +178,13 @@ namespace Registration.Services
             await using var conn = new SqliteConnection($"Data Source={_dbPath}");
             await conn.OpenAsync();
 
-            // Fetch started_at and student_id to compute duration and decrement sessions
             var fetch = conn.CreateCommand();
-            fetch.CommandText = "SELECT started_at, student_id FROM sit_ins WHERE id = $id AND status = 'active' LIMIT 1";
+            fetch.CommandText = @"
+                SELECT started_at, student_id FROM sit_ins
+                WHERE id = $id AND status = 'active'
+                LIMIT 1";
             fetch.Parameters.AddWithValue("$id", sitInId);
+
             await using var fr = await fetch.ExecuteReaderAsync();
             if (!await fr.ReadAsync())
                 return (false, "Session not found or already ended.");
@@ -188,9 +192,10 @@ namespace Registration.Services
             var startedAt = DateTime.Parse(fr.GetString(0));
             var studentId = fr.GetInt32(1);
             await fr.CloseAsync();
-            var endedAt   = DateTime.Now;
-            var span      = endedAt - startedAt;
-            var duration  = span.TotalHours >= 1
+
+            var endedAt  = DateTime.Now;
+            var span     = endedAt - startedAt;
+            var duration = span.TotalHours >= 1
                 ? $"{(int)span.TotalHours}h {span.Minutes}m"
                 : $"{span.Minutes}m";
 
@@ -224,7 +229,7 @@ namespace Registration.Services
             return await QueryRecordsAsync(where);
         }
 
-        // ── Get all sit-in records for a specific student (by name or ID) ────────
+        // ── Get all sit-in records for a specific student (by name or ID) ────
         public async Task<List<SitInRecord>> GetRecordsByStudentAsync(string query)
         {
             var q = query.Trim().ToLower();
@@ -319,6 +324,37 @@ namespace Registration.Services
                 });
             }
             return list;
+        }
+
+        // ── Clear all data (preserves admins table) ───────────────────────────
+        public async Task<(bool ok, string error)> ClearAllDataAsync()
+        {
+            try
+            {
+                await using var conn = new SqliteConnection($"Data Source={_dbPath}");
+                await conn.OpenAsync();
+
+                // Delete in FK-safe order: sit_ins first (references students), then students, then announcements
+                var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
+                    DELETE FROM sit_ins;
+                    DELETE FROM students;
+                    DELETE FROM announcements;";
+                await cmd.ExecuteNonQueryAsync();
+
+                // Reset auto-increment counters so IDs restart from 1
+                var reset = conn.CreateCommand();
+                reset.CommandText = @"
+                    DELETE FROM sqlite_sequence
+                    WHERE name IN ('sit_ins', 'students', 'announcements');";
+                await reset.ExecuteNonQueryAsync();
+
+                return (true, string.Empty);
+            }
+            catch (Exception ex)
+            {
+                return (false, ex.Message);
+            }
         }
 
         // ── Shared query helper ───────────────────────────────────────────────

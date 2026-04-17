@@ -115,12 +115,38 @@
         .badge-teal { background: rgba(14,165,160,.12); color: var(--teal); }
 
         /* ── Announcements ── */
+        .announce-scroll {
+            max-height: 320px;
+            overflow-y: auto;
+            padding: 1rem 1.2rem;
+        }
+        .announce-scroll::-webkit-scrollbar { width: 4px; }
+        .announce-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .announce-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         .announce-list { display: flex; flex-direction: column; gap: .75rem; }
-        .announce-item { padding: .85rem 1rem; border-radius: 10px; background: #f8f9fc; border-left: 3px solid var(--teal); }
-        .announce-title { font-size: .88rem; font-weight: 600; color: var(--navy); margin-bottom: .2rem; }
-        .announce-desc { font-size: .78rem; color: var(--muted); line-height: 1.5; }
-        .announce-date { font-size: .7rem; color: #94a3b8; margin-top: .3rem; }
-        .announce-empty { font-size: .85rem; color: var(--muted); text-align: center; padding: 1rem 0; }
+        .announce-item {
+            padding: .9rem 1rem .9rem 1.1rem;
+            border-radius: 10px;
+            background: #f8f9fc;
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--teal);
+            transition: box-shadow .15s;
+        }
+        .announce-item:hover { box-shadow: 0 2px 10px rgba(13,34,64,.06); }
+        .announce-title { font-size: .88rem; font-weight: 700; color: var(--navy); margin-bottom: .3rem; }
+        .announce-desc { font-size: .8rem; color: #475569; line-height: 1.6; margin-bottom: .4rem; white-space: pre-wrap; }
+        .announce-meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+        .announce-by {
+            font-size: .68rem; font-weight: 700;
+            background: rgba(14,165,160,.1); color: var(--teal);
+            border-radius: 50px; padding: .15rem .6rem;
+        }
+        .announce-date { font-size: .68rem; color: #94a3b8; }
+        .announce-empty {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 2rem 1rem; color: var(--muted); font-size: .85rem; text-align: center;
+        }
+        .announce-empty-icon { font-size: 2rem; margin-bottom: .5rem; opacity: .4; }
 
         /* ── Quick Actions ── */
         .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
@@ -134,6 +160,35 @@
         .action-btn .action-icon { font-size: 1.5rem; }
         .action-btn .action-label { font-size: .78rem; font-weight: 600; color: var(--navy); text-align: center; }
         .sessions-count { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 900; color: var(--gold); line-height: 1; }
+
+        /* ── Rules Card ── */
+        .rules-tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
+        .rules-tab {
+            flex: 1; padding: .45rem .6rem; font-size: .75rem; font-weight: 700;
+            border: 1px solid var(--border); border-radius: 8px; background: #f8f9fc;
+            color: var(--muted); cursor: pointer; transition: all .2s; text-align: center;
+        }
+        .rules-tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+        .rules-panel { display: none; }
+        .rules-panel.active { display: block; }
+        .rules-section-title {
+            font-size: .72rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: .08em; color: var(--teal); margin: 1rem 0 .5rem;
+        }
+        .rules-section-title:first-child { margin-top: 0; }
+        .rules-list { list-style: none; padding: 0; margin: 0 0 .5rem; display: flex; flex-direction: column; gap: .4rem; }
+        .rules-list li {
+            font-size: .78rem; color: #475569; line-height: 1.55;
+            padding: .45rem .7rem; background: #f8f9fc; border-radius: 8px;
+            border-left: 3px solid var(--teal); display: flex; gap: .5rem;
+        }
+        .rules-list li .rule-num { font-weight: 700; color: var(--navy); flex-shrink: 0; }
+        .rules-disciplinary .rules-list li { border-left-color: #f59e0b; }
+        .rules-scroll { max-height: 320px; overflow-y: auto; padding-right: .3rem; }
+        .rules-scroll::-webkit-scrollbar { width: 4px; }
+        .rules-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .rules-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dash-card.rules-card { grid-column: 1 / -1; }
 
         @@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -203,14 +258,18 @@
             <!-- Announcements -->
             <div class="dash-card">
                 <div class="dash-card-header">
-                    <h3>Announcements</h3>
+                    <h3>📢 Announcements</h3>
                     <span class="badge-pill badge-teal" id="annBadge" style="display:none;"></span>
                 </div>
-                <div class="announce-list" id="announceList">
-                    <div class="announce-empty">Loading…</div>
+                <div class="announce-scroll">
+                    <div class="announce-list" id="announceList">
+                        <div class="announce-empty">
+                            <div class="announce-empty-icon">⏳</div>
+                            Loading…
+                        </div>
+                    </div>
                 </div>
             </div>
-
             <!-- Quick Actions -->
             <div class="dash-card">
                 <div class="dash-card-header">
@@ -234,6 +293,76 @@
                         <span class="action-icon">🚪</span>
                         <span class="action-label">Log Out</span>
                     </a>
+                </div>
+            </div>
+
+            <!-- Rules & Regulations -->
+            <div class="dash-card rules-card">
+                <div class="dash-card-header">
+                    <h3>📋 Rules &amp; Regulations</h3>
+                    <span class="badge-pill badge-teal">UC · CCS</span>
+                </div>
+
+                <div class="rules-tabs">
+                    <div class="rules-tab active" onclick="switchRulesTab('sitin', this)">🪑 Sit-In Rules</div>
+                    <div class="rules-tab" onclick="switchRulesTab('lab', this)">🖥️ Laboratory Rules</div>
+                </div>
+
+                <!-- Sit-In Panel -->
+                <div class="rules-panel active" id="rules-sitin">
+                    <div class="rules-scroll">
+                        <div class="rules-section-title">General Rules</div>
+                        <ul class="rules-list">
+                            <li><span class="rule-num">1.</span> Only authorized sit-in students with prior approval from the instructor are allowed.</li>
+                            <li><span class="rule-num">2.</span> Sit-in students must not disrupt the class or engage in side conversations.</li>
+                            <li><span class="rule-num">3.</span> Mobile phones and other electronic devices must be set to silent mode during the session.</li>
+                            <li><span class="rule-num">4.</span> Sit-in students must not use laboratory computers unless explicitly permitted by the instructor.</li>
+                            <li><span class="rule-num">5.</span> Seats are prioritized for officially enrolled students. Sit-in students should occupy vacant seats only.</li>
+                            <li><span class="rule-num">6.</span> Participation in discussions or activities is allowed only if the instructor permits.</li>
+                            <li><span class="rule-num">7.</span> Eating, drinking, or any form of littering is strictly prohibited inside the classroom.</li>
+                            <li><span class="rule-num">8.</span> Sit-in students must follow the instructor's guidelines and classroom rules at all times.</li>
+                            <li><span class="rule-num">9.</span> Disruptive behavior, including excessive talking, arguing, or any form of distraction, will not be tolerated.</li>
+                            <li><span class="rule-num">10.</span> Failure to follow these rules may result in immediate removal from the class and possible restrictions on future sit-in requests.</li>
+                        </ul>
+                        <div class="rules-section-title rules-disciplinary">⚖️ Disciplinary Action</div>
+                        <ul class="rules-list rules-disciplinary">
+                            <li><span class="rule-num">1st</span> A verbal warning will be issued by the instructor.</li>
+                            <li><span class="rule-num">2nd</span> The student will be asked to leave and reported to the administration.</li>
+                            <li><span class="rule-num">3rd</span> A formal complaint may be filed, leading to further disciplinary actions.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Laboratory Panel -->
+                <div class="rules-panel" id="rules-lab">
+                    <div class="rules-scroll">
+                        <div class="rules-section-title">General Rules</div>
+                        <ul class="rules-list">
+                            <li><span class="rule-num">1.</span> Maintain silence, proper decorum, and discipline inside the laboratory. Mobile phones, walkmans and other personal equipment must be switched off.</li>
+                            <li><span class="rule-num">2.</span> Games are not allowed inside the lab — including computer-related games, card games, and other games that may disturb lab operations.</li>
+                            <li><span class="rule-num">3.</span> Surfing the Internet is allowed only with the permission of the instructor. Downloading and installing software are strictly prohibited.</li>
+                            <li><span class="rule-num">4.</span> Accessing websites unrelated to the course (especially pornographic and illicit sites) is strictly prohibited.</li>
+                            <li><span class="rule-num">5.</span> Deleting computer files and changing computer settings is a major offense.</li>
+                            <li><span class="rule-num">6.</span> Observe computer time usage carefully. A 15-minute allowance is given per use; otherwise the unit will be given to sit-in students.</li>
+                            <li><span class="rule-num">7.</span> Observe proper decorum while inside the laboratory.</li>
+                            <li><span class="rule-num">8.</span> Do not enter the lab unless the instructor is present.</li>
+                            <li><span class="rule-num">9.</span> All bags and knapsacks must be deposited at the counter.</li>
+                            <li><span class="rule-num">10.</span> Follow the seating arrangement assigned by your instructor.</li>
+                            <li><span class="rule-num">11.</span> At the end of class, all software programs must be closed.</li>
+                            <li><span class="rule-num">12.</span> Return all chairs to their proper places after use.</li>
+                            <li><span class="rule-num">13.</span> Chewing gum, eating, drinking, smoking, and vandalism are prohibited inside the lab.</li>
+                            <li><span class="rule-num">14.</span> Anyone causing continual disturbance will be asked to leave the lab.</li>
+                            <li><span class="rule-num">15.</span> Acts or gestures offensive to the community, including public display of physical intimacy, are not tolerated.</li>
+                            <li><span class="rule-num">16.</span> Persons exhibiting hostile or threatening behavior — yelling, swearing, or disregarding lab personnel — will be asked to leave.</li>
+                            <li><span class="rule-num">17.</span> For serious offenses, lab personnel may call the Civil Security Office (CSU) for assistance.</li>
+                            <li><span class="rule-num">18.</span> Any technical problem or difficulty must be addressed to the laboratory supervisor, student assistant, or instructor immediately.</li>
+                        </ul>
+                        <div class="rules-section-title rules-disciplinary">⚖️ Disciplinary Action</div>
+                        <ul class="rules-list rules-disciplinary">
+                            <li><span class="rule-num">1st</span> The Head, Dean, or OIC recommends suspension from classes for each offender via the Guidance Center.</li>
+                            <li><span class="rule-num">2nd+</span> A recommendation for a heavier sanction will be endorsed to the Guidance Center.</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
 
@@ -320,31 +449,69 @@
         });
 
         // ── Live Announcements ─────────────────────────────────────────────
+        // Track the IDs the student has already seen (persisted in sessionStorage)
+        function getSeenIds() {
+            try { return new Set(JSON.parse(sessionStorage.getItem('seenAnnIds') || '[]')); }
+            catch { return new Set(); }
+        }
+        function markAllSeen(ids) {
+            sessionStorage.setItem('seenAnnIds', JSON.stringify([...ids]));
+        }
+
         async function loadAnnouncements() {
             const list  = document.getElementById('announceList');
             const badge = document.getElementById('annBadge');
             try {
                 const res  = await fetch('/Admin/GetAnnouncements');
+                if (!res.ok) throw new Error('bad response');
                 const data = await res.json();
 
                 if (!data.length) {
-                    list.innerHTML = '<div class="announce-empty">No announcements yet.</div>';
+                    list.innerHTML = `
+                        <div class="announce-empty">
+                            <div class="announce-empty-icon">📭</div>
+                            No announcements yet.
+                        </div>`;
                     badge.style.display = 'none';
+                    markAllSeen(new Set());
                     return;
                 }
 
-                badge.textContent    = `${data.length} New`;
-                badge.style.display  = '';
+                // Compute unseen count
+                const seen    = getSeenIds();
+                const allIds  = new Set(data.map(a => a.id));
+                const newIds  = data.filter(a => !seen.has(a.id)).map(a => a.id);
+                const newCount = newIds.length;
+
+                if (newCount > 0) {
+                    badge.textContent   = `${newCount} New`;
+                    badge.style.display = '';
+                } else {
+                    badge.style.display = 'none';
+                }
 
                 list.innerHTML = data.map(a => `
-                    <div class="announce-item">
+                    <div class="announce-item" data-id="${a.id}">
                         <div class="announce-title">${escHtml(a.title)}</div>
                         <div class="announce-desc">${escHtml(a.body)}</div>
-                        <div class="announce-date">${escHtml(a.postedBy)} · ${fmtDate(a.createdAt)}</div>
+                        <div class="announce-meta">
+                            <span class="announce-by">📌 ${escHtml(a.postedBy)}</span>
+                            <span class="announce-date">${fmtDate(a.createdAt)}</span>
+                        </div>
                     </div>
                 `).join('');
+
+                // Mark all as seen after rendering
+                markAllSeen(allIds);
+                // Badge fades after 4 s once user has seen them
+                if (newCount > 0) setTimeout(() => { badge.style.display = 'none'; }, 4000);
+
             } catch {
-                list.innerHTML = '<div class="announce-empty">Could not load announcements.</div>';
+                list.innerHTML = `
+                    <div class="announce-empty">
+                        <div class="announce-empty-icon">⚠️</div>
+                        Could not load announcements.
+                    </div>`;
             }
         }
 
@@ -360,6 +527,16 @@
             return isNaN(d) ? dtStr : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
+        // Initial load + poll every 60 s so new admin announcements appear automatically
         loadAnnouncements();
+        setInterval(loadAnnouncements, 60000);
+
+        // ── Rules tab switcher ─────────────────────────────────────────────
+        function switchRulesTab(panelId, clickedTab) {
+            document.querySelectorAll('.rules-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.rules-panel').forEach(p => p.classList.remove('active'));
+            clickedTab.classList.add('active');
+            document.getElementById('rules-' + panelId).classList.add('active');
+        }
     </script>
 }

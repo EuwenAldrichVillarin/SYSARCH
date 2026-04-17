@@ -632,3 +632,4 @@ C:\Users\tt542\Downloads\Registeration\Registeration\Registeration\bin\Debug\net
 C:\Users\tt542\Downloads\Registeration\Registeration\Registeration\bin\Debug\net10.0\runtimes\win-arm64\native\e_sqlite3.dll
 C:\Users\tt542\Downloads\Registeration\Registeration\Registeration\bin\Debug\net10.0\runtimes\win-x64\native\e_sqlite3.dll
 C:\Users\tt542\Downloads\Registeration\Registeration\Registeration\bin\Debug\net10.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\Users\tt542\Downloads\Registeration\Registeration\Registeration\obj\Debug\net10.0\Registeration.sourcelink.json

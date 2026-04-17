@@ -453,6 +453,55 @@ main { margin-top: 0; }
 }
 .btn-close-modal:hover { background: #e2e8f0; }
 
+/* ════════════════════════════
+   PC PICKER GRID
+   ════════════════════════════ */
+.pc-cell {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: .2rem;
+    font-size: .72rem; font-weight: 700;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+    user-select: none;
+    position: relative;
+}
+.pc-cell:hover:not(.pc-occupied) { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,.1); }
+.pc-cell .pc-icon { font-size: 1.3rem; line-height: 1; }
+.pc-cell .pc-num  { font-size: .68rem; }
+
+.pc-available {
+    background: rgba(34,197,94,.12);
+    border-color: #86efac;
+    color: #16a34a;
+}
+.pc-available:hover {
+    background: rgba(34,197,94,.22);
+    border-color: #22c55e;
+}
+.pc-occupied {
+    background: rgba(224,76,90,.1);
+    border-color: #fca5a5;
+    color: #e04c5a;
+    cursor: not-allowed;
+    opacity: .85;
+}
+.pc-selected {
+    background: rgba(14,165,160,.18) !important;
+    border-color: var(--teal) !important;
+    border-width: 2.5px !important;
+    color: var(--teal) !important;
+    box-shadow: 0 0 0 3px rgba(14,165,160,.2);
+}
+.pc-occupied-label {
+    position: absolute; bottom: .25rem;
+    font-size: .56rem; font-weight: 600;
+    color: #e04c5a; letter-spacing: .02em;
+}
+
 /* ── Animations ── */
 @@keyframes fadeUp {
     from { opacity: 0; transform: translateY(18px); }
@@ -530,7 +579,7 @@ main { margin-top: 0; }
         <h3>📢 Announcements</h3>
 
         <!-- Post new announcement -->
-        <div style="margin-bottom:1.2rem;">
+        <div style="margin-bottom:1rem;">
             <div style="margin-bottom:.6rem;">
                 <input type="text" id="annTitle" placeholder="Title…"
                     style="width:100%;padding:.6rem .9rem;border:2px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none;box-sizing:border-box;margin-bottom:.5rem;" />
@@ -545,7 +594,81 @@ main { margin-top: 0; }
             <div id="annStatus" style="font-size:.8rem;text-align:center;margin-top:.5rem;min-height:1rem;"></div>
         </div>
 
-       
+        <!-- Divider -->
+        <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem;">
+            <div style="flex:1;height:1px;background:var(--border);"></div>
+            <span style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Past Announcements</span>
+            <div style="flex:1;height:1px;background:var(--border);"></div>
+        </div>
+
+        <!-- Past announcements list -->
+        <div id="annList"
+             style="display:flex;flex-direction:column;gap:.7rem;max-height:340px;overflow-y:auto;padding-right:.2rem;">
+            <div style="text-align:center;color:var(--muted);font-size:.88rem;padding:1.5rem 0;">
+                ⏳ Loading…
+            </div>
+        </div>
+
+        <!-- Empty state shown via JS -->
+        <div id="annCount" style="margin-top:.7rem;font-size:.75rem;color:var(--muted);text-align:right;"></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PC PICKER MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal-bg" id="pcModal">
+    <div class="modal-box" style="max-width:640px;width:95%;">
+        <button class="modal-close" id="pcModalClose">✕</button>
+        <h3>🖥️ Select a PC / Seat</h3>
+
+        <!-- Lab selector inside modal -->
+        <div style="margin-bottom:1.2rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;">
+            <label style="font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">Lab Room</label>
+            <select id="pcModalLab" onchange="renderPcGrid()"
+                style="flex:1;min-width:140px;padding:.55rem .9rem;border:2px solid var(--border);border-radius:10px;
+                       font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;appearance:none;cursor:pointer;">
+                <option value="">— pick a lab first —</option>
+                <option>Lab 544</option>
+                <option>Lab 524</option>
+                <option>Lab 525</option>
+                <option>Lab 526</option>
+                <option>Open Lab</option>
+            </select>
+            <button onclick="renderPcGrid()"
+                style="padding:.55rem 1rem;background:var(--teal);color:#fff;border:none;border-radius:10px;
+                       font-size:.85rem;font-weight:600;cursor:pointer;font-family:inherit;">
+                Refresh
+            </button>
+        </div>
+
+        <!-- Legend -->
+        <div style="display:flex;gap:1.2rem;margin-bottom:1rem;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--muted);">
+                <div style="width:14px;height:14px;border-radius:4px;background:rgba(34,197,94,.2);border:1.5px solid #22c55e;"></div> Available
+            </div>
+            <div style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--muted);">
+                <div style="width:14px;height:14px;border-radius:4px;background:rgba(224,76,90,.15);border:1.5px solid #e04c5a;"></div> Occupied
+            </div>
+            <div style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--muted);">
+                <div style="width:14px;height:14px;border-radius:4px;background:rgba(14,165,160,.2);border:2px solid var(--teal);"></div> Selected
+            </div>
+        </div>
+
+        <!-- PC Grid -->
+        <div id="pcGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:.6rem;min-height:120px;">
+            <div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:.88rem;padding:2rem 0;">
+                Select a lab room above to view PCs.
+            </div>
+        </div>
+
+        <div style="margin-top:1rem;font-size:.78rem;color:var(--muted);" id="pcModalStatus"></div>
+
+        <div class="modal-actions" style="margin-top:1.2rem;">
+            <button class="btn-close-modal" onclick="closePcModal()">Cancel</button>
+            <button class="btn-end" id="pcConfirmBtn" onclick="confirmPcSelection()"
+                style="background:var(--teal);" disabled>Confirm Selection</button>
+        </div>
     </div>
 </div>
 
@@ -731,12 +854,54 @@ main { margin-top: 0; }
                         </div>
                         <div class="form-field">
                             <label>PC / Seat No.</label>
-                            <input type="text" id="sitInPc" placeholder="e.g. PC-07" />
+                            <button type="button" id="sitInPcBtn" onclick="openPcModal()"
+                                style="width:100%;padding:.72rem 1rem;border:2px solid var(--border);border-radius:10px;
+                                       font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--muted);
+                                       background:#fff;outline:none;cursor:pointer;text-align:left;
+                                       transition:border-color .2s,box-shadow .2s,color .2s;
+                                       display:flex;align-items:center;gap:.5rem;">
+                                <span id="sitInPcDisplay">🖥️ Select a PC…</span>
+                            </button>
+                            <input type="hidden" id="sitInPc" />
                         </div>
                     </div>
                     <div class="form-field">
-                        <label>Purpose / Subject</label>
-                        <textarea id="sitInPurpose" placeholder="e.g. Programming exercise, thesis work…"></textarea>
+                        <label>Programming Language / Subject</label>
+                        <select id="sitInPurpose">
+                            <option value="">Select language / subject…</option>
+                            <optgroup label="Web Development">
+                                <option>HTML / CSS</option>
+                                <option>JavaScript</option>
+                                <option>TypeScript</option>
+                                <option>PHP</option>
+                            </optgroup>
+                            <optgroup label="Backend / Systems">
+                                <option>Python</option>
+                                <option>Java</option>
+                                <option>C</option>
+                                <option>C++</option>
+                                <option>C#</option>
+                                <option>Go</option>
+                                <option>Rust</option>
+                            </optgroup>
+                            <optgroup label="Mobile">
+                                <option>Kotlin (Android)</option>
+                                <option>Swift (iOS)</option>
+                                <option>Flutter / Dart</option>
+                                <option>React Native</option>
+                            </optgroup>
+                            <optgroup label="Data / AI">
+                                <option>Python (Data Science)</option>
+                                <option>R</option>
+                                <option>SQL</option>
+                                <option>MATLAB</option>
+                            </optgroup>
+                            <optgroup label="Other">
+                                <option>Assembly</option>
+                                <option>Bash / Shell Scripting</option>
+                                <option>Other / General Practice</option>
+                            </optgroup>
+                        </select>
                     </div>
                     <button class="btn-submit" id="sitInSubmitBtn">▶ Start Sit-In Session</button>
                     <div id="sitInStatus" style="margin-top:.7rem;font-size:.82rem;text-align:center;min-height:1.1rem;"></div>
@@ -773,7 +938,7 @@ main { margin-top: 0; }
 
   </div>
 </div>
-
+<a href="/Admin/ClearData" class="btn btn-danger">🗑️ Clear Database</a>
 @section Scripts {
 <script>
 /* ══════════════════════════════════════════════════════
@@ -968,11 +1133,14 @@ document.getElementById('sitInSubmitBtn').addEventListener('click', async () => 
 
         if (res.ok) {
             ok(`✓ Sit-in logged for ${document.getElementById('sitInName').value} at ${lab}.`);
-            document.getElementById('sitInIdNumber').value = '';
-            document.getElementById('sitInName').value     = '';
-            document.getElementById('sitInLab').value      = '';
-            document.getElementById('sitInPc').value       = '';
-            document.getElementById('sitInPurpose').value  = '';
+            document.getElementById('sitInIdNumber').value  = '';
+            document.getElementById('sitInName').value      = '';
+            document.getElementById('sitInLab').value       = '';
+            document.getElementById('sitInPc').value        = '';
+            document.getElementById('sitInPcDisplay').textContent = '🖥️ Select a PC…';
+            document.getElementById('sitInPcBtn').style.color       = '';
+            document.getElementById('sitInPcBtn').style.borderColor = '';
+            document.getElementById('sitInPurpose').value   = '';
             currentStudentId = null;
             updateStats(); loadCurrent();
             setTimeout(() => { statusEl.textContent = ''; }, 3000);
@@ -1226,28 +1394,36 @@ document.getElementById('announcementsModal').addEventListener('click', e => {
 });
 
 async function loadAnnouncements() {
-    const list = document.getElementById('annList');
-    list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:.88rem;padding:1rem;">Loading…</div>';
+    const list  = document.getElementById('annList');
+    const count = document.getElementById('annCount');
+    list.innerHTML  = '<div style="text-align:center;color:var(--muted);font-size:.88rem;padding:1.5rem 0;">⏳ Loading…</div>';
+    count.textContent = '';
     try {
         const res  = await fetch('/Admin/GetAnnouncements');
         const data = await res.json();
         if (!data.length) {
-            list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:.88rem;padding:1rem;">No announcements yet.</div>';
+            list.innerHTML    = '<div style="text-align:center;color:var(--muted);font-size:.88rem;padding:1.5rem 0;">📭 No announcements yet.</div>';
+            count.textContent = '';
             return;
         }
         list.innerHTML = data.map(a => `
-            <div style="background:#f8fafc;border:1px solid var(--border);border-left:3px solid var(--teal);border-radius:10px;padding:.85rem 1rem;position:relative;">
-                <div style="font-weight:700;font-size:.9rem;color:var(--navy);margin-bottom:.25rem;">${esc(a.title)}</div>
-                <div style="font-size:.82rem;color:var(--muted);line-height:1.55;margin-bottom:.4rem;">${esc(a.body)}</div>
-                <div style="font-size:.7rem;color:#94a3b8;">${esc(a.postedBy)} · ${formatDate(a.createdAt)}</div>
+            <div style="background:#f8fafc;border:1px solid var(--border);border-left:3px solid var(--teal);border-radius:10px;padding:.85rem 1rem .85rem 1.1rem;position:relative;">
+                <div style="font-weight:700;font-size:.88rem;color:var(--navy);margin-bottom:.25rem;padding-right:2rem;">${esc(a.title)}</div>
+                <div style="font-size:.82rem;color:var(--text);line-height:1.6;margin-bottom:.5rem;white-space:pre-wrap;">${esc(a.body)}</div>
+                <div style="display:flex;align-items:center;gap:.5rem;">
+                    <span style="font-size:.68rem;background:rgba(14,165,160,.1);color:var(--teal);border-radius:50px;padding:.15rem .6rem;font-weight:700;">📌 ${esc(a.postedBy)}</span>
+                    <span style="font-size:.68rem;color:#94a3b8;">${formatDate(a.createdAt)}</span>
+                </div>
                 <button onclick="deleteAnnouncement(${a.id}, this)"
-                    style="position:absolute;top:.6rem;right:.7rem;background:none;border:none;cursor:pointer;font-size:.85rem;color:#94a3b8;transition:color .15s;"
-                    onmouseover="this.style.color='#e04c5a'" onmouseout="this.style.color='#94a3b8'"
-                    title="Delete">🗑️</button>
+                    style="position:absolute;top:.65rem;right:.7rem;background:rgba(224,76,90,.08);border:1px solid rgba(224,76,90,.15);border-radius:8px;cursor:pointer;font-size:.75rem;color:#e04c5a;padding:.25rem .5rem;transition:background .15s;font-family:inherit;font-weight:600;"
+                    onmouseover="this.style.background='rgba(224,76,90,.18)'" onmouseout="this.style.background='rgba(224,76,90,.08)'"
+                    title="Delete announcement">🗑️ Delete</button>
             </div>
         `).join('');
+        count.textContent = `${data.length} announcement${data.length !== 1 ? 's' : ''}`;
     } catch {
-        list.innerHTML = '<div style="text-align:center;color:#e04c5a;font-size:.88rem;padding:1rem;">Failed to load.</div>';
+        list.innerHTML    = '<div style="text-align:center;color:#e04c5a;font-size:.88rem;padding:1.5rem 0;">⚠️ Failed to load announcements.</div>';
+        count.textContent = '';
     }
 }
 
@@ -1297,6 +1473,119 @@ function formatDate(dtStr) {
     if (!dtStr) return '—';
     const d = new Date(dtStr);
     return isNaN(d) ? dtStr : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function esc(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// ── PC Picker Modal ────────────────────────────────────────────────────────
+let selectedPc     = null;
+let activeSessions = [];   // cache of active sit_ins for occupancy check
+
+async function openPcModal() {
+    selectedPc = null;
+    document.getElementById('pcConfirmBtn').disabled = true;
+    document.getElementById('pcModalStatus').textContent = '';
+
+    // Sync lab selection from main form
+    const mainLab = document.getElementById('sitInLab').value;
+    if (mainLab) document.getElementById('pcModalLab').value = mainLab;
+
+    // Fetch current occupancy
+    try {
+        const res  = await fetch('/Admin/ActiveSessions');
+        activeSessions = await res.json();
+    } catch { activeSessions = []; }
+
+    renderPcGrid();
+    document.getElementById('pcModal').classList.add('open');
+}
+
+function closePcModal() {
+    document.getElementById('pcModal').classList.remove('open');
+    selectedPc = null;
+}
+document.getElementById('pcModalClose').addEventListener('click', closePcModal);
+document.getElementById('pcModal').addEventListener('click', e => {
+    if (e.target.id === 'pcModal') closePcModal();
+});
+
+function renderPcGrid() {
+    const lab  = document.getElementById('pcModalLab').value;
+    const grid = document.getElementById('pcGrid');
+    const statusEl = document.getElementById('pcModalStatus');
+    selectedPc = null;
+    document.getElementById('pcConfirmBtn').disabled = true;
+
+    if (!lab) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:.88rem;padding:2rem 0;">Select a lab room above to view PCs.</div>`;
+        return;
+    }
+
+    // Build set of occupied PCs in this lab
+    const occupiedPcs = new Set(
+        activeSessions
+            .filter(s => s.lab && s.lab.trim().startsWith(lab.split(' ')[0]) && s.lab.includes(lab.split(' ')[1] ?? ''))
+            .map(s => s.pcNumber)
+    );
+
+    // 20 PCs per lab
+    const total = 20;
+    let html = '';
+    for (let i = 1; i <= total; i++) {
+        const pcId      = `PC-${String(i).padStart(2, '0')}`;
+        const occupied  = occupiedPcs.has(pcId);
+        const cls       = occupied ? 'pc-occupied' : 'pc-available';
+        const clickAttr = occupied ? '' : `onclick="selectPc('${pcId}', this)"`;
+        html += `
+            <div class="pc-cell ${cls}" id="pcCell-${i}" ${clickAttr} title="${pcId} — ${occupied ? 'Occupied' : 'Available'}">
+                <span class="pc-icon">${occupied ? '🔴' : '🖥️'}</span>
+                <span class="pc-num">${pcId}</span>
+                ${occupied ? '<span class="pc-occupied-label">In Use</span>' : ''}
+            </div>`;
+    }
+    grid.style.gridTemplateColumns = 'repeat(5, 1fr)';
+    grid.innerHTML = html;
+
+    const freeCount = total - occupiedPcs.size;
+    statusEl.textContent = `${freeCount} of ${total} PCs available in ${lab}`;
+    statusEl.style.color = freeCount > 0 ? 'var(--teal)' : 'var(--error)';
+}
+
+function selectPc(pcId, el) {
+    // Deselect previously selected
+    document.querySelectorAll('.pc-cell.pc-selected').forEach(c => {
+        c.classList.remove('pc-selected');
+    });
+    el.classList.add('pc-selected');
+    selectedPc = pcId;
+    document.getElementById('pcConfirmBtn').disabled = false;
+    document.getElementById('pcModalStatus').textContent = `Selected: ${pcId}`;
+    document.getElementById('pcModalStatus').style.color = 'var(--teal)';
+}
+
+function confirmPcSelection() {
+    if (!selectedPc) return;
+
+    // Sync lab back to main form
+    const lab = document.getElementById('pcModalLab').value;
+    if (lab) document.getElementById('sitInLab').value = lab;
+
+    // Update the hidden input and the visible button label
+    document.getElementById('sitInPc').value = selectedPc;
+    document.getElementById('sitInPcDisplay').textContent = `🖥️ ${selectedPc}`;
+    document.getElementById('sitInPcBtn').style.color  = 'var(--text)';
+    document.getElementById('sitInPcBtn').style.borderColor = 'var(--teal)';
+
+    closePcModal();
 }
 
 // ── Init ───────────────────────────────────────────────────────────────────

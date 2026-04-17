@@ -49,9 +49,9 @@ namespace Registration.Controllers
             {
                 Response.Cookies.Append("AdminRememberMe", admin.EmployeeId, new CookieOptions
                 {
-                    Expires = DateTimeOffset.UtcNow.AddDays(30),
+                    Expires  = DateTimeOffset.UtcNow.AddDays(30),
                     HttpOnly = true,
-                    Secure = false
+                    Secure   = false
                 });
             }
 
@@ -202,7 +202,7 @@ namespace Registration.Controllers
                 return BadRequest(new { error = "Title and body are required." });
 
             var postedBy = HttpContext.Session.GetString("AdminName") ?? "CCS Admin";
-            var record = await _admins.PostAnnouncementAsync(req.Title, req.Body, postedBy);
+            var record   = await _admins.PostAnnouncementAsync(req.Title, req.Body, postedBy);
             return Ok(record);
         }
 
@@ -217,13 +217,39 @@ namespace Registration.Controllers
             return ok ? Ok() : NotFound();
         }
 
-        // ── Request DTOs ──────────────────────────────────────────────────────────
+        // ── Clear Data endpoints ──────────────────────────────────────────────
+
+        // GET: /Admin/ClearData
+        [HttpGet]
+        public IActionResult ClearData()
+        {
+            if (HttpContext.Session.GetString("AdminEmployeeId") == null)
+                return RedirectToAction("Login");
+
+            return View();
+        }
+
+        // POST: /Admin/ClearData
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ClearData([FromBody] object? _ = null)
+        {
+            if (HttpContext.Session.GetString("AdminEmployeeId") == null)
+                return Unauthorized();
+
+            var (ok, error) = await _sitIns.ClearAllDataAsync();
+            if (!ok) return BadRequest(new { error });
+            return Ok();
+        }
+
+        // ── Request DTOs ──────────────────────────────────────────────────────
+
         public class LogSitInRequest
         {
-            public int StudentId { get; set; }
-            public string Lab { get; set; } = "";
-            public string PcNumber { get; set; } = "";
-            public string? Purpose { get; set; }
+            public int     StudentId { get; set; }
+            public string  Lab       { get; set; } = "";
+            public string  PcNumber  { get; set; } = "";
+            public string? Purpose   { get; set; }
         }
 
         public class EndSessionRequest
@@ -234,7 +260,7 @@ namespace Registration.Controllers
         public class PostAnnouncementRequest
         {
             public string Title { get; set; } = "";
-            public string Body { get; set; } = "";
+            public string Body  { get; set; } = "";
         }
     }
 }
