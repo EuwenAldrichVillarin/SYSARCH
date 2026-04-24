@@ -529,6 +529,76 @@ main { margin-top: 0; }
     .banner-badge { margin-left: 0; }
     .form-row { grid-template-columns: 1fr; }
 }
+
+/* ── Leaderboard ── */
+#leaderboardCard { margin-top: 0; }
+.lb-bar-wrap { width: 100px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; display:inline-block; vertical-align:middle; }
+.lb-bar      { height: 100%; border-radius: 3px; transition: width .6s ease; }
+.lb-time     { font-family: 'DM Mono', monospace; font-size: .85rem; font-weight: 600; color: var(--navy); }
+.reward-btn  { padding: .35rem .9rem; font-size: .75rem; font-weight: 700;
+               border: 2px solid var(--gold); border-radius: 8px;
+               background: rgba(245,200,66,.1); color: #997a00;
+               cursor: pointer; font-family: 'DM Sans', sans-serif;
+               transition: background .15s, color .15s; white-space: nowrap; }
+.reward-btn:hover { background: var(--gold); color: #fff; }
+
+/* ════════════════════════════════════════
+   EXPORT DROPDOWN
+   ════════════════════════════════════════ */
+.export-dropdown-wrap {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+}
+.export-trigger-btn {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .5rem 1.1rem;
+    background: var(--navy); color: #fff;
+    border: none; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: .85rem; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+    transition: background .2s, box-shadow .2s;
+    box-shadow: 0 2px 8px rgba(13,34,64,.18);
+}
+.export-trigger-btn:hover { background: #1a3a5c; box-shadow: 0 4px 16px rgba(13,34,64,.22); }
+.export-dropdown {
+    display: none;
+    position: absolute; top: calc(100% + .4rem); right: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 32px rgba(13,34,64,.13);
+    overflow: hidden;
+    min-width: 170px;
+    z-index: 9999;
+    animation: fadeUp .18s ease both;
+}
+.export-dropdown-wrap.open .export-dropdown { display: block; }
+.export-option {
+    display: flex; align-items: center; gap: .6rem;
+    width: 100%; padding: .7rem 1.1rem;
+    background: none; border: none; border-bottom: 1px solid #f1f5f9;
+    font-family: 'DM Sans', sans-serif; font-size: .86rem; font-weight: 600;
+    color: var(--text); cursor: pointer; text-align: left;
+    transition: background .15s, color .15s;
+}
+.export-option:last-child { border-bottom: none; }
+.export-option:hover { background: #f0faf9; color: var(--teal); }
+
+/* ── Export toast notification ── */
+.export-toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 99999;
+    background: var(--navy); color: #fff;
+    padding: .85rem 1.4rem; border-radius: 14px;
+    font-family: 'DM Sans', sans-serif; font-size: .88rem; font-weight: 600;
+    box-shadow: 0 8px 28px rgba(0,0,0,.2);
+    display: flex; align-items: center; gap: .7rem;
+    animation: fadeUp .3s ease both;
+    max-width: 320px;
+}
+.export-toast.success { border-left: 4px solid #22c55e; }
+.export-toast.error   { border-left: 4px solid var(--error); }
+.export-toast.loading { border-left: 4px solid var(--gold); }
 </style>
 }
 
@@ -557,6 +627,17 @@ main { margin-top: 0; }
         <div style="margin-bottom:.8rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
             <input type="text" id="studentsModalSearch" placeholder="Search by name or ID…"
                 style="flex:1;min-width:160px;padding:.55rem .9rem;border:2px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;" />
+            <!-- Export dropdown for Students -->
+            <div class="export-dropdown-wrap" id="exportStudentsWrap">
+                <button class="export-trigger-btn" onclick="toggleExportDropdown('exportStudentsWrap')">
+                    📤 Export <span style="font-size:.7rem;opacity:.7;">▼</span>
+                </button>
+                <div class="export-dropdown" id="exportStudentsDropdown">
+                    <button class="export-option" onclick="exportStudents('csv')">📊 Export CSV</button>
+                    <button class="export-option" onclick="exportStudents('pdf')">📄 Export PDF</button>
+                    <button class="export-option" onclick="exportStudents('docx')">📝 Export DOCX</button>
+                </div>
+            </div>
         </div>
         <div style="overflow-x:auto;max-height:420px;overflow-y:auto;">
             <table class="sitin-table" style="font-size:.82rem;">
@@ -793,6 +874,17 @@ main { margin-top: 0; }
                     </select>
                     <button onclick="loadRecords()" style="padding:.5rem 1rem;background:var(--teal);color:#fff;border:none;border-radius:10px;font-size:.85rem;font-weight:600;cursor:pointer;font-family:inherit;">Apply</button>
                     <button onclick="clearRecordFilters()" style="padding:.5rem 1rem;background:#f1f5f9;color:var(--muted);border:none;border-radius:10px;font-size:.85rem;font-weight:600;cursor:pointer;font-family:inherit;">Clear Filters</button>
+                    <!-- Export dropdown for Records -->
+                    <div class="export-dropdown-wrap" id="exportRecordsWrap" style="margin-left:auto;">
+                        <button class="export-trigger-btn" onclick="toggleExportDropdown('exportRecordsWrap')">
+                            📤 Export <span style="font-size:.7rem;opacity:.7;">▼</span>
+                        </button>
+                        <div class="export-dropdown" id="exportRecordsDropdown">
+                            <button class="export-option" onclick="exportRecords('csv')">📊 Export CSV</button>
+                            <button class="export-option" onclick="exportRecords('pdf')">📄 Export PDF</button>
+                            <button class="export-option" onclick="exportRecords('docx')">📝 Export DOCX</button>
+                        </div>
+                    </div>
                 </div>
                 <table class="sitin-table">
                     <thead>
@@ -936,10 +1028,75 @@ main { margin-top: 0; }
         </div>
     </div><!-- /adm-grid -->
 
+    <!-- ══════════════════════════════════════════════
+         LEADERBOARD
+         ══════════════════════════════════════════════ -->
+    <div class="adm-card" id="leaderboardCard">
+        <div class="adm-card-head">
+            <h3>🏆 Sit-In Leaderboard</h3>
+            <span class="badge-pill badge-gold">Top Students by Hours</span>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="sitin-table" id="leaderboardTable">
+                <thead>
+                    <tr>
+                        <th style="width:3rem;">Rank</th>
+                        <th>Student</th>
+                        <th>Course / Year</th>
+                        <th>Sessions</th>
+                        <th>Total Time</th>
+                        <th style="width:7rem;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                    <tr><td colspan="6"><div class="empty-state"><div class="es-icon">⏳</div>Loading…</div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
   </div>
 </div>
 <a href="/Admin/ClearData" class="btn btn-danger">🗑️ Clear Database</a>
+
+<!-- ══ Reward Sessions Modal ══ -->
+<div class="modal-bg" id="rewardModal">
+    <div class="modal-box" style="max-width:420px;">
+        <div class="modal-head">
+            <h3 id="rewardModalTitle">🎁 Reward Sessions</h3>
+            <button class="modal-close" id="rewardModalClose">✕</button>
+        </div>
+        <div class="modal-body" style="padding:1.4rem 1.6rem 1.6rem;">
+            <p style="font-size:.88rem;color:var(--muted);margin-bottom:1.2rem;" id="rewardModalDesc">
+                Add bonus sit-in sessions to this student's account.
+            </p>
+            <div class="form-field">
+                <label>Sessions to Add</label>
+                <input type="number" id="rewardSessionsInput" min="1" max="50" value="5"
+                       style="width:100%;padding:.75rem 1rem;border:2px solid var(--border);border-radius:10px;
+                              font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;
+                              transition:border-color .2s,box-shadow .2s;box-sizing:border-box;" />
+                <span style="font-size:.75rem;color:var(--muted);margin-top:.3rem;display:block;">Max 50 per reward. Student's current total will increase immediately.</span>
+            </div>
+            <div id="rewardStatus" style="min-height:1.2rem;font-size:.84rem;margin:.6rem 0;text-align:center;"></div>
+            <div style="display:flex;gap:.8rem;margin-top:.4rem;">
+                <button id="rewardCancelBtn" style="flex:1;padding:.75rem;border:2px solid var(--border);border-radius:10px;
+                        background:#fff;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:600;
+                        color:var(--muted);cursor:pointer;transition:border-color .2s;">Cancel</button>
+                <button id="rewardConfirmBtn" style="flex:1;padding:.75rem;border:none;border-radius:10px;
+                        background:var(--teal);color:#fff;font-family:'DM Sans',sans-serif;font-size:.9rem;
+                        font-weight:700;cursor:pointer;transition:opacity .2s;">🎁 Reward</button>
+            </div>
+        </div>
+    </div>
+</div>
 @section Scripts {
+<!-- jsPDF for PDF export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- jsPDF-AutoTable plugin for PDF tables -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<!-- docx.js for Word export -->
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script>
 /* ══════════════════════════════════════════════════════
    REAL API — connected to ccs_sitin.db
@@ -1000,51 +1157,7 @@ async function loadCurrent() {
 // ── Active student search filter state ─────────────────────────────────────
 let activeSearchQuery = null;
 
-// ── Records table ──────────────────────────────────────────────────────────
-async function loadRecords() {
-    const tbody = document.getElementById('recordsBody');
-    let records = [];
-
-    try {
-        if (activeSearchQuery) {
-            // Searching by student name / ID
-            const res = await fetch(`/Admin/SearchStudentRecords?query=${encodeURIComponent(activeSearchQuery)}`);
-            records   = await res.json();
-        } else {
-            // Normal date/status filters
-            const dateFilter   = document.getElementById('filterDate').value;
-            const statusFilter = document.getElementById('filterStatus').value;
-            let url = '/Admin/AllRecords?';
-            if (dateFilter)   url += `date=${dateFilter}&`;
-            if (statusFilter) url += `status=${statusFilter}`;
-            const res = await fetch(url);
-            records   = await res.json();
-        }
-
-        document.getElementById('recordsCount').textContent =
-            `Showing ${records.length} record${records.length !== 1 ? 's' : ''}`;
-
-        if (!records.length) {
-            tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="es-icon">📄</div>No records found.</div></td></tr>`;
-            return;
-        }
-
-        tbody.innerHTML = records.map(r => `
-            <tr>
-                <td>
-                    <div class="td-name">${r.studentName}</div>
-                    <div class="td-id">${r.idNumber}</div>
-                </td>
-                <td>${r.lab}<br/><span class="td-course">${r.pcNumber}</span></td>
-                <td>${r.startedAt ? r.startedAt.split(' ')[0] : '—'}</td>
-                <td>${r.duration ?? '—'}</td>
-                <td><span class="status-dot ${r.status === 'active' ? 'status-active' : 'status-done'}">${r.status === 'active' ? 'Active' : 'Done'}</span></td>
-            </tr>
-        `).join('');
-    } catch {
-        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="es-icon">⚠️</div>Failed to load records.</div></td></tr>`;
-    }
-}
+// ── Records table (defined in export section below; cached for export) ─────
 
 function clearRecordFilters() {
     document.getElementById('filterDate').value   = '';
@@ -1266,27 +1379,6 @@ function selectStudent(idNum, name, id) {
 function hideResults() { searchResults.classList.remove('visible'); }
 document.addEventListener('click', e => { if (!e.target.closest('.search-section')) hideResults(); });
 
-// ── Export CSV ─────────────────────────────────────────────────────────────
-async function exportRecords() {
-    try {
-        const res     = await fetch('/Admin/AllRecords');
-        const records = await res.json();
-        const rows    = [['ID Number','Name','Course','Year','Lab','PC','Date','Status','Duration']];
-        records.forEach(r => rows.push([
-            r.idNumber, r.studentName, r.course, r.yearLevel,
-            r.lab, r.pcNumber,
-            r.startedAt ? r.startedAt.split(' ')[0] : '',
-            r.status, r.duration ?? ''
-        ]));
-        const csv  = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv' });
-        const url  = URL.createObjectURL(blob);
-        const a    = document.createElement('a');
-        a.href = url; a.download = 'sitin_records.csv'; a.click();
-        URL.revokeObjectURL(url);
-    } catch { alert('Export failed. Please try again.'); }
-}
-
 // ── Stat card click handler ────────────────────────────────────────────────
 function statCardClick(type) {
     if (type === 'students') {
@@ -1340,11 +1432,13 @@ function renderStudentsTable(students) {
             <th>Course</th>
             <th>Year</th>
             <th>Email</th>
+            <th>Sessions Left</th>
+            <th>Reward</th>
         </tr>`;
 
     if (!students.length) {
         document.getElementById('studentsModalBody').innerHTML =
-            `<tr><td colspan="5"><div class="empty-state"><div class="es-icon">👥</div>No students found.</div></td></tr>`;
+            `<tr><td colspan="7"><div class="empty-state"><div class="es-icon">👥</div>No students found.</div></td></tr>`;
         document.getElementById('studentsModalCount').textContent = 'No students found.';
         return;
     }
@@ -1356,6 +1450,14 @@ function renderStudentsTable(students) {
             <td><span class="td-course">${s.course}</span></td>
             <td>${s.yearLevel}</td>
             <td style="font-size:.78rem;color:var(--muted);">${s.email}</td>
+            <td style="text-align:center;">
+                <span style="font-family:'DM Mono',monospace;font-size:.85rem;font-weight:700;color:${(s.sessionsLeft ?? 0) <= 5 ? '#e04c5a' : 'var(--teal)'};">
+                    ${s.sessionsLeft ?? 0}
+                </span>
+            </td>
+            <td>
+                <button class="reward-btn" onclick="openRewardModal(${s.id}, '${esc(s.fullName)}')">🎁 Reward</button>
+            </td>
         </tr>
     `).join('');
     document.getElementById('studentsModalCount').textContent =
@@ -1588,8 +1690,481 @@ function confirmPcSelection() {
     closePcModal();
 }
 
+// ── Leaderboard ────────────────────────────────────────────────────────────
+let leaderboardCache = [];
+
+async function loadLeaderboard() {
+    const tbody = document.getElementById('leaderboardBody');
+    try {
+        const res = await fetch('/Admin/Leaderboard?topN=10');
+        leaderboardCache = await res.json();
+        renderLeaderboard(leaderboardCache);
+    } catch {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="es-icon">⚠️</div>Failed to load leaderboard.</div></td></tr>`;
+    }
+}
+
+function renderLeaderboard(entries) {
+    const tbody = document.getElementById('leaderboardBody');
+    if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="es-icon">🏆</div>No completed sit-in sessions yet.</div></td></tr>`;
+        return;
+    }
+    const maxMin = entries[0].totalMinutes || 1;
+    const medals = ['🥇','🥈','🥉'];
+    tbody.innerHTML = entries.map((e, i) => {
+        const pct   = Math.max(4, Math.round((e.totalMinutes / maxMin) * 100));
+        const medal = medals[i] ?? `<span style="font-family:'DM Mono',monospace;font-size:.8rem;font-weight:700;color:var(--muted);">#${e.rank}</span>`;
+        return `
+        <tr>
+            <td style="text-align:center;">${medal}</td>
+            <td>
+                <div class="td-name">${esc(e.fullName)}</div>
+                <div class="td-id">${esc(e.idNumber)}</div>
+            </td>
+            <td><span class="td-course">${esc(e.course)}</span><br/>${esc(e.yearLevel)}</td>
+            <td style="text-align:center;">${e.sessionCount}</td>
+            <td>
+                <div class="lb-time">${esc(e.totalTime)}</div>
+                <div class="lb-bar-wrap" style="margin-top:.3rem;">
+                    <div class="lb-bar" style="width:${pct}%;background:${i===0?'var(--gold)':i===1?'#a0a0b0':i===2?'#cd7f32':'var(--teal)'}"></div>
+                </div>
+            </td>
+            <td>
+                <button class="reward-btn" onclick="openRewardModal(${e.studentId}, '${esc(e.fullName)}')">🎁 Reward</button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+// ── Reward Modal ───────────────────────────────────────────────────────────
+let rewardStudentId = null;
+
+function openRewardModal(studentId, name) {
+    rewardStudentId = studentId;
+    document.getElementById('rewardModalTitle').textContent = `🎁 Reward — ${name}`;
+    document.getElementById('rewardModalDesc').textContent  = `Add bonus sit-in sessions to ${name}'s account.`;
+    document.getElementById('rewardSessionsInput').value    = '5';
+    document.getElementById('rewardStatus').textContent     = '';
+    document.getElementById('rewardModal').classList.add('open');
+}
+function closeRewardModal() {
+    document.getElementById('rewardModal').classList.remove('open');
+    rewardStudentId = null;
+}
+document.getElementById('rewardModalClose').addEventListener('click', closeRewardModal);
+document.getElementById('rewardCancelBtn').addEventListener('click', closeRewardModal);
+document.getElementById('rewardModal').addEventListener('click', e => { if (e.target.id === 'rewardModal') closeRewardModal(); });
+
+document.getElementById('rewardConfirmBtn').addEventListener('click', async () => {
+    if (!rewardStudentId) return;
+    const sessions = parseInt(document.getElementById('rewardSessionsInput').value, 10);
+    const statusEl = document.getElementById('rewardStatus');
+    if (isNaN(sessions) || sessions < 1 || sessions > 50) {
+        statusEl.style.color = '#e04c5a';
+        statusEl.textContent = '❌ Please enter a number between 1 and 50.';
+        return;
+    }
+    statusEl.style.color = 'var(--muted)'; statusEl.textContent = 'Saving…';
+    document.getElementById('rewardConfirmBtn').disabled = true;
+    try {
+        const res = await fetch('/Admin/RewardSessions', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ studentId: rewardStudentId, sessions })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            statusEl.style.color = '#16a34a';
+            statusEl.textContent = data.message ?? '✓ Sessions added!';
+            loadLeaderboard();
+            setTimeout(closeRewardModal, 1500);
+        } else {
+            statusEl.style.color = '#e04c5a';
+            statusEl.textContent = `❌ ${data.error ?? 'Failed to reward.'}`;
+        }
+    } catch {
+        statusEl.style.color = '#e04c5a'; statusEl.textContent = '❌ Network error.';
+    }
+    document.getElementById('rewardConfirmBtn').disabled = false;
+});
+
 // ── Init ───────────────────────────────────────────────────────────────────
 updateStats();
 loadCurrent();
+loadLeaderboard();
+
+// ══════════════════════════════════════════════════════════════════════════
+//  EXPORT FEATURE
+// ══════════════════════════════════════════════════════════════════════════
+
+// ── Dropdown toggle ────────────────────────────────────────────────────────
+function toggleExportDropdown(wrapId) {
+    const wrap = document.getElementById(wrapId);
+    const wasOpen = wrap.classList.contains('open');
+    // Close all dropdowns first
+    document.querySelectorAll('.export-dropdown-wrap.open').forEach(w => w.classList.remove('open'));
+    if (!wasOpen) wrap.classList.add('open');
+}
+// Close export dropdowns when clicking outside
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.export-dropdown-wrap')) {
+        document.querySelectorAll('.export-dropdown-wrap.open').forEach(w => w.classList.remove('open'));
+    }
+});
+
+// ── Toast notification ─────────────────────────────────────────────────────
+function showExportToast(msg, type = 'loading') {
+    const existing = document.getElementById('exportToast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.id = 'exportToast';
+    toast.className = `export-toast ${type}`;
+    const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : '⏳';
+    toast.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+    document.body.appendChild(toast);
+    if (type !== 'loading') setTimeout(() => toast.remove(), 3200);
+    return toast;
+}
+
+// ── Trigger download of a blob ─────────────────────────────────────────────
+function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a   = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+// ── Filename helpers ───────────────────────────────────────────────────────
+function dateStamp() { return new Date().toISOString().slice(0,10); }
+
+// ═══════════════════════════════════════════════════════════════
+//  REGISTERED STUDENTS EXPORT
+// ═══════════════════════════════════════════════════════════════
+
+// Cache of all students loaded into the modal
+let studentsExportCache = [];
+
+async function fetchStudentsForExport() {
+    if (studentsExportCache.length) return studentsExportCache;
+    const res  = await fetch('/Admin/AllStudents');
+    const data = await res.json();
+    studentsExportCache = data;
+    return data;
+}
+
+// Invalidate cache when modal is reopened
+function invalidateStudentsCache() { studentsExportCache = []; }
+
+async function exportStudents(format) {
+    document.querySelectorAll('.export-dropdown-wrap.open').forEach(w => w.classList.remove('open'));
+    const toast = showExportToast('Preparing student export…', 'loading');
+    try {
+        const raw     = await fetchStudentsForExport();
+        // Apply search filter if active
+        const query   = (document.getElementById('studentsModalSearch')?.value ?? '').trim().toLowerCase();
+        const students = query
+            ? raw.filter(s =>
+                (s.fullName  ?? '').toLowerCase().includes(query) ||
+                (s.idNumber  ?? '').toLowerCase().includes(query) ||
+                (s.course    ?? '').toLowerCase().includes(query))
+            : raw;
+
+        if (!students.length) {
+            toast.remove();
+            showExportToast('No student data to export.', 'error');
+            return;
+        }
+
+        const cols    = ['ID Number', 'Full Name', 'Course', 'Year Level', 'Email', 'Sessions Left'];
+        const rows    = students.map(s => [
+            s.idNumber   ?? '',
+            s.fullName   ?? '',
+            s.course     ?? '',
+            s.yearLevel  ?? '',
+            s.email      ?? '',
+            s.sessionsLeft ?? ''
+        ]);
+        const title   = 'CCS Registered Students';
+        const fname   = `registered-students-${dateStamp()}`;
+
+        if (format === 'csv')  { exportToCSV (cols, rows, fname);             }
+        if (format === 'pdf')  { exportToPDF (title, cols, rows, fname);      }
+        if (format === 'docx') { await exportToDocx(title, cols, rows, fname); }
+
+        toast.remove();
+        showExportToast(`✓ ${title} exported as ${format.toUpperCase()}.`, 'success');
+    } catch (err) {
+        console.error(err);
+        toast.remove();
+        showExportToast('Export failed. Please try again.', 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RECORDS EXPORT  (filtered / unfiltered)
+// ═══════════════════════════════════════════════════════════════
+
+// Latest fetched records are stored in this variable (populated by loadRecords)
+let recordsExportCache = [];
+
+// Patch loadRecords to also cache the data for export
+const _origLoadRecords = loadRecords;
+async function loadRecords() {
+    const tbody = document.getElementById('recordsBody');
+    let records = [];
+    try {
+        if (activeSearchQuery) {
+            const res = await fetch(`/Admin/SearchStudentRecords?query=${encodeURIComponent(activeSearchQuery)}`);
+            records   = await res.json();
+        } else {
+            const dateFilter   = document.getElementById('filterDate').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+            let url = '/Admin/AllRecords?';
+            if (dateFilter)   url += `date=${dateFilter}&`;
+            if (statusFilter) url += `status=${statusFilter}`;
+            const res = await fetch(url);
+            records   = await res.json();
+        }
+
+        recordsExportCache = records; // ← cache for export
+
+        document.getElementById('recordsCount').textContent =
+            `Showing ${records.length} record${records.length !== 1 ? 's' : ''}`;
+
+        if (!records.length) {
+            tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="es-icon">📄</div>No records found.</div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = records.map(r => `
+            <tr>
+                <td>
+                    <div class="td-name">${r.studentName}</div>
+                    <div class="td-id">${r.idNumber}</div>
+                </td>
+                <td>${r.lab}<br/><span class="td-course">${r.pcNumber}</span></td>
+                <td>${r.startedAt ? r.startedAt.split(' ')[0] : '—'}</td>
+                <td>${r.duration ?? '—'}</td>
+                <td><span class="status-dot ${r.status === 'active' ? 'status-active' : 'status-done'}">${r.status === 'active' ? 'Active' : 'Done'}</span></td>
+            </tr>
+        `).join('');
+    } catch {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="es-icon">⚠️</div>Failed to load records.</div></td></tr>`;
+    }
+}
+
+async function exportRecords(format) {
+    document.querySelectorAll('.export-dropdown-wrap.open').forEach(w => w.classList.remove('open'));
+    const toast = showExportToast('Preparing records export…', 'loading');
+    try {
+        // If cache empty try fetching now
+        if (!recordsExportCache.length) await loadRecords();
+
+        const records = recordsExportCache;
+        if (!records.length) {
+            toast.remove();
+            showExportToast('No records to export.', 'error');
+            return;
+        }
+
+        // Build label describing any active filters
+        const dateFilter   = document.getElementById('filterDate')?.value   ?? '';
+        const statusFilter = document.getElementById('filterStatus')?.value ?? '';
+        let filterLabel = activeSearchQuery
+            ? `Search: ${activeSearchQuery}`
+            : [dateFilter && `Date: ${dateFilter}`, statusFilter && `Status: ${statusFilter}`].filter(Boolean).join(' | ');
+
+        const cols  = ['Student Name', 'ID Number', 'Lab', 'PC', 'Date', 'Duration', 'Status', 'Purpose'];
+        const rows  = records.map(r => [
+            r.studentName  ?? '',
+            r.idNumber     ?? '',
+            r.lab          ?? '',
+            r.pcNumber     ?? '',
+            r.startedAt    ? r.startedAt.split(' ')[0] : '',
+            r.duration     ?? '',
+            r.status       ?? '',
+            r.purpose      ?? ''
+        ]);
+        const title = `CCS Sit-In Records${filterLabel ? ' — ' + filterLabel : ''}`;
+        const fname = `sitin-records-${dateStamp()}`;
+
+        if (format === 'csv')  { exportToCSV (cols, rows, fname);             }
+        if (format === 'pdf')  { exportToPDF (title, cols, rows, fname);      }
+        if (format === 'docx') { await exportToDocx(title, cols, rows, fname); }
+
+        toast.remove();
+        showExportToast(`✓ Records exported as ${format.toUpperCase()}.`, 'success');
+    } catch (err) {
+        console.error(err);
+        toast.remove();
+        showExportToast('Export failed. Please try again.', 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CORE EXPORT FUNCTIONS
+// ═══════════════════════════════════════════════════════════════
+
+// ── CSV ────────────────────────────────────────────────────────────────────
+function exportToCSV(cols, rows, filename) {
+    const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines  = [
+        cols.map(escape).join(','),
+        ...rows.map(r => r.map(escape).join(','))
+    ];
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    downloadBlob(blob, `${filename}.csv`);
+}
+
+// ── PDF ────────────────────────────────────────────────────────────────────
+function exportToPDF(title, cols, rows, filename) {
+    const { jsPDF } = window.jspdf;
+    const doc  = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
+    const now   = new Date().toLocaleString();
+
+    // Header bar
+    doc.setFillColor(13, 34, 64);            // --navy
+    doc.rect(0, 0, pageW, 22, 'F');
+
+    doc.setTextColor(245, 200, 66);          // --gold
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text('CCS Sit-In Monitoring System', 12, 9);
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text(title, 12, 16);
+    doc.text(`Generated: ${now}`, pageW - 12, 16, { align: 'right' });
+
+    // Table
+    doc.autoTable({
+        startY        : 26,
+        head          : [cols],
+        body          : rows,
+        theme         : 'grid',
+        headStyles    : {
+            fillColor   : [14, 165, 160],   // --teal
+            textColor   : [255, 255, 255],
+            fontStyle   : 'bold',
+            fontSize    : 8,
+            cellPadding : 3
+        },
+        bodyStyles    : { fontSize: 7.5, cellPadding: 2.5 },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin        : { left: 10, right: 10 },
+        tableLineColor: [226, 232, 240],
+        tableLineWidth: 0.2,
+    });
+
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(7); doc.setTextColor(148, 163, 184);
+        doc.text(`Page ${i} of ${pageCount}`, pageW / 2, doc.internal.pageSize.getHeight() - 5, { align: 'center' });
+    }
+
+    doc.save(`${filename}.pdf`);
+}
+
+// ── DOCX ───────────────────────────────────────────────────────────────────
+async function exportToDocx(title, cols, rows, filename) {
+    const {
+        Document, Paragraph, Table, TableRow, TableCell,
+        TextRun, HeadingLevel, WidthType, BorderStyle,
+        AlignmentType, ShadingType, Packer
+    } = docx;
+
+    // Colour constants (RRGGBB hex strings without #)
+    const NAVY  = '0D2240';
+    const TEAL  = '0EA5A0';
+    const GOLD  = 'F5C842';
+    const WHITE = 'FFFFFF';
+    const LIGHT = 'F8FAFC';
+    const BORDER_CLR = 'E2E8F0';
+
+    // Utility: cell with optional fill
+    const makeCell = (text, opts = {}) => new TableCell({
+        shading : opts.fill ? { type: ShadingType.SOLID, color: opts.fill } : undefined,
+        borders : {
+            top    : { style: BorderStyle.SINGLE, size: 1, color: BORDER_CLR },
+            bottom : { style: BorderStyle.SINGLE, size: 1, color: BORDER_CLR },
+            left   : { style: BorderStyle.SINGLE, size: 1, color: BORDER_CLR },
+            right  : { style: BorderStyle.SINGLE, size: 1, color: BORDER_CLR },
+        },
+        children: [new Paragraph({
+            alignment: AlignmentType.LEFT,
+            children : [new TextRun({
+                text    : String(text ?? ''),
+                bold    : opts.bold    ?? false,
+                color   : opts.color  ?? '1E293B',
+                size    : opts.size   ?? 18,   // half-points (18 = 9pt)
+                font    : 'Calibri',
+            })]
+        })]
+    });
+
+    // Header row
+    const headerRow = new TableRow({
+        tableHeader: true,
+        children   : cols.map(c => makeCell(c, { fill: TEAL, bold: true, color: WHITE, size: 19 }))
+    });
+
+    // Data rows with alternating shading
+    const dataRows = rows.map((r, i) =>
+        new TableRow({
+            children: r.map(v => makeCell(v, { fill: i % 2 === 0 ? WHITE : LIGHT }))
+        })
+    );
+
+    // Even column widths
+    const colW   = Math.floor(9000 / cols.length);
+    const colDef = cols.map(() => ({ width: colW, type: WidthType.DXA }));
+
+    const table = new Table({
+        width   : { size: 100, type: WidthType.PERCENTAGE },
+        columnWidths: cols.map(() => colW),
+        rows    : [headerRow, ...dataRows],
+    });
+
+    const doc = new Document({
+        sections: [{
+            properties: {},
+            children: [
+                // Title
+                new Paragraph({
+                    heading : HeadingLevel.HEADING_1,
+                    children: [new TextRun({ text: 'CCS Sit-In Monitoring System', bold: true, color: NAVY, size: 36, font: 'Calibri' })]
+                }),
+                // Subtitle
+                new Paragraph({
+                    children: [new TextRun({ text: title, color: '475569', size: 22, font: 'Calibri' })]
+                }),
+                // Generated date
+                new Paragraph({
+                    children: [new TextRun({ text: `Generated: ${new Date().toLocaleString()}`, color: '94A3B8', size: 18, font: 'Calibri', italics: true })]
+                }),
+                // Spacer
+                new Paragraph({ children: [new TextRun('')] }),
+                // Table
+                table,
+                // Footer spacer
+                new Paragraph({ children: [new TextRun('')] }),
+                new Paragraph({
+                    children: [new TextRun({ text: `Total records: ${rows.length}`, bold: true, color: NAVY, size: 18, font: 'Calibri' })]
+                }),
+            ]
+        }]
+    });
+
+    const buffer = await Packer.toBlob(doc);
+    downloadBlob(buffer, `${filename}.docx`);
+}
+
 </script>
 }

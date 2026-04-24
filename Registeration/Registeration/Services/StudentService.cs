@@ -13,6 +13,7 @@ namespace Registration.Services
         Task<string?> GetPhotoAsync(int studentId);
         Task<int> GetSessionsLeftAsync(int studentId);
         Task DecrementSessionsAsync(int studentId);
+        Task<(bool ok, string error)> RewardSessionsAsync(int studentId, int sessions);
     }
 
     public class StudentService : IStudentService
@@ -208,6 +209,34 @@ namespace Registration.Services
                 WHERE id = $id";
             cmd.Parameters.AddWithValue("$id", studentId);
             await cmd.ExecuteNonQueryAsync();
+        }
+
+        // ── Reward sessions (admin grants additional sit-in sessions) ─────────
+        public async Task<(bool ok, string error)> RewardSessionsAsync(int studentId, int sessions)
+        {
+            if (sessions <= 0 || sessions > 50)
+                return (false, "Sessions to add must be between 1 and 50.");
+
+            await using var conn = new SqliteConnection($"Data Source={_dbPath}");
+            await conn.OpenAsync();
+
+            // Verify student exists
+            var check = conn.CreateCommand();
+            check.CommandText = "SELECT COUNT(*) FROM students WHERE id = $id AND is_active = 1";
+            check.Parameters.AddWithValue("$id", studentId);
+            if (Convert.ToInt32(await check.ExecuteScalarAsync()) == 0)
+                return (false, "Student not found.");
+
+            var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+                UPDATE students
+                SET sessions_left = sessions_left + $sessions
+                WHERE id = $id";
+            cmd.Parameters.AddWithValue("$sessions", sessions);
+            cmd.Parameters.AddWithValue("$id",       studentId);
+            await cmd.ExecuteNonQueryAsync();
+
+            return (true, string.Empty);
         }
     }
 

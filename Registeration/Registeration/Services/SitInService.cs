@@ -33,13 +33,27 @@ namespace Registration.Services
 
     public class StudentSummary
     {
-        public int    Id        { get; set; }
-        public string IdNumber  { get; set; } = "";
-        public string FullName  { get; set; } = "";
-        public string Course    { get; set; } = "";
-        public string YearLevel { get; set; } = "";
-        public string Email     { get; set; } = "";
-        public bool   IsActive  { get; set; }
+        public int    Id           { get; set; }
+        public string IdNumber     { get; set; } = "";
+        public string FullName     { get; set; } = "";
+        public string Course       { get; set; } = "";
+        public string YearLevel    { get; set; } = "";
+        public string Email        { get; set; } = "";
+        public bool   IsActive     { get; set; }
+        public int    SessionsLeft { get; set; }
+    }
+
+    public class LeaderboardEntry
+    {
+        public int    Rank         { get; set; }
+        public int    StudentId    { get; set; }
+        public string IdNumber     { get; set; } = "";
+        public string FullName     { get; set; } = "";
+        public string Course       { get; set; } = "";
+        public string YearLevel    { get; set; } = "";
+        public int    TotalMinutes { get; set; }
+        public string TotalTime    { get; set; } = "";   // "Xh Ym" formatted
+        public int    SessionCount { get; set; }
     }
 
     // ── Interface ─────────────────────────────────────────────────────────────
@@ -54,6 +68,7 @@ namespace Registration.Services
         Task<(int active, int today, int completed, int students)>   GetStatsAsync();
         Task<List<StudentSummary>>                                   GetAllStudentsAsync();
         Task<(bool ok, string error)>                                ClearAllDataAsync();
+        Task<List<LeaderboardEntry>>                                 GetLeaderboardAsync(int topN = 10);
     }
 
     // ── Implementation ────────────────────────────────────────────────────────
@@ -169,6 +184,9 @@ namespace Registration.Services
             insert.Parameters.AddWithValue("$purpose", purpose.Trim());
             await insert.ExecuteNonQueryAsync();
 
+            // 5. Decrement sessions
+            await _students.DecrementSessionsAsync(studentId);
+
             return (true, string.Empty);
         }
 
@@ -178,39 +196,40 @@ namespace Registration.Services
             await using var conn = new SqliteConnection($"Data Source={_dbPath}");
             await conn.OpenAsync();
 
+            // Fetch the session to compute duration
             var fetch = conn.CreateCommand();
             fetch.CommandText = @"
-                SELECT started_at, student_id FROM sit_ins
-                WHERE id = $id AND status = 'active'
-                LIMIT 1";
+                SELECT student_id, started_at, status FROM sit_ins WHERE id = $id LIMIT 1";
             fetch.Parameters.AddWithValue("$id", sitInId);
 
-            await using var fr = await fetch.ExecuteReaderAsync();
-            if (!await fr.ReadAsync())
-                return (false, "Session not found or already ended.");
+            await using var r = await fetch.ExecuteReaderAsync();
+            if (!await r.ReadAsync()) return (false, "Session not found.");
+            var studentId  = r.GetInt32(0);
+            var startedStr = r.GetString(1);
+            var status     = r.GetString(2);
+            await r.CloseAsync();
 
-            var startedAt = DateTime.Parse(fr.GetString(0));
-            var studentId = fr.GetInt32(1);
-            await fr.CloseAsync();
+            if (status != "active") return (false, "Session is already completed.");
 
+            // Compute duration
             var endedAt  = DateTime.Now;
-            var span     = endedAt - startedAt;
-            var duration = span.TotalHours >= 1
-                ? $"{(int)span.TotalHours}h {span.Minutes}m"
-                : $"{span.Minutes}m";
+            var started  = DateTime.TryParse(startedStr, out var dt) ? dt : endedAt;
+            var elapsed  = endedAt - started;
+            var durStr   = elapsed.TotalHours >= 1
+                ? $"{(int)elapsed.TotalHours}h {elapsed.Minutes}m"
+                : $"{elapsed.Minutes}m";
 
             var update = conn.CreateCommand();
             update.CommandText = @"
                 UPDATE sit_ins
-                SET status = 'completed', ended_at = $ended, duration = $dur
+                SET status   = 'completed',
+                    ended_at = $ended,
+                    duration = $dur
                 WHERE id = $id";
             update.Parameters.AddWithValue("$ended", endedAt.ToString("yyyy-MM-dd HH:mm:ss"));
-            update.Parameters.AddWithValue("$dur",   duration);
+            update.Parameters.AddWithValue("$dur",   durStr);
             update.Parameters.AddWithValue("$id",    sitInId);
             await update.ExecuteNonQueryAsync();
-
-            // Decrement the student's remaining sessions
-            await _students.DecrementSessionsAsync(studentId);
 
             return (true, string.Empty);
         }
@@ -222,11 +241,42 @@ namespace Registration.Services
         // ── All records with optional filters ────────────────────────────────
         public async Task<List<SitInRecord>> GetAllRecordsAsync(string? date = null, string? status = null)
         {
-            var conditions = new List<string>();
-            if (!string.IsNullOrEmpty(date))   conditions.Add($"DATE(si.started_at) = '{date}'");
-            if (!string.IsNullOrEmpty(status)) conditions.Add($"si.status = '{status}'");
-            var where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
-            return await QueryRecordsAsync(where);
+            // NOTE: parameterized separately to avoid SQL injection
+            await using var conn = new SqliteConnection($"Data Source={_dbPath}");
+            await conn.OpenAsync();
+            var cmd = conn.CreateCommand();
+
+            var whereParts = new List<string>();
+            if (!string.IsNullOrEmpty(date))
+            {
+                whereParts.Add("DATE(si.started_at) = $date");
+                cmd.Parameters.AddWithValue("$date", date);
+            }
+            if (!string.IsNullOrEmpty(status))
+            {
+                whereParts.Add("si.status = $status");
+                cmd.Parameters.AddWithValue("$status", status);
+            }
+
+            var where = whereParts.Count > 0 ? "WHERE " + string.Join(" AND ", whereParts) : "";
+
+            cmd.CommandText = $@"
+                SELECT si.id, si.student_id,
+                       s.id_number,
+                       s.first_name || ' ' || s.last_name AS student_name,
+                       s.course, s.year_level,
+                       si.lab, si.pc_number, si.purpose,
+                       si.status, si.started_at, si.ended_at, si.duration
+                FROM   sit_ins si
+                JOIN   students s ON s.id = si.student_id
+                {where}
+                ORDER  BY si.started_at DESC";
+
+            var list = new List<SitInRecord>();
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+                list.Add(MapRecord(r));
+            return list;
         }
 
         // ── Get all sit-in records for a specific student (by name or ID) ────
@@ -253,25 +303,69 @@ namespace Registration.Services
             var list = new List<SitInRecord>();
             await using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())
+                list.Add(MapRecord(r));
+            return list;
+        }
+
+        // ── Leaderboard: top N students by total completed sit-in time ────────
+        public async Task<List<LeaderboardEntry>> GetLeaderboardAsync(int topN = 10)
+        {
+            await using var conn = new SqliteConnection($"Data Source={_dbPath}");
+            await conn.OpenAsync();
+
+            // We store duration as text (e.g. "1h 30m" or "45m").
+            // The most reliable approach is to use started_at / ended_at timestamps
+            // and compute total minutes in SQLite using strftime.
+            var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+                SELECT s.id,
+                       s.id_number,
+                       s.first_name || ' ' || s.last_name AS full_name,
+                       s.course,
+                       s.year_level,
+                       COUNT(si.id)                                              AS session_count,
+                       COALESCE(SUM(
+                           CAST((julianday(si.ended_at) - julianday(si.started_at)) * 1440 AS INTEGER)
+                       ), 0)                                                     AS total_minutes
+                FROM   students s
+                LEFT JOIN sit_ins si
+                       ON si.student_id = s.id
+                      AND si.status     = 'completed'
+                      AND si.ended_at   IS NOT NULL
+                WHERE  s.is_active = 1
+                GROUP  BY s.id
+                ORDER  BY total_minutes DESC, session_count DESC
+                LIMIT  $topN";
+            cmd.Parameters.AddWithValue("$topN", topN);
+
+            var list = new List<LeaderboardEntry>();
+            int rank = 1;
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
             {
-                list.Add(new SitInRecord
+                var minutes = r.GetInt32(6);
+                list.Add(new LeaderboardEntry
                 {
-                    Id          = r.GetInt32(0),
-                    StudentId   = r.GetInt32(1),
-                    IdNumber    = r.GetString(2),
-                    StudentName = r.GetString(3),
-                    Course      = r.GetString(4),
-                    YearLevel   = r.GetString(5),
-                    Lab         = r.GetString(6),
-                    PcNumber    = r.GetString(7),
-                    Purpose     = r.GetString(8),
-                    Status      = r.GetString(9),
-                    StartedAt   = r.GetString(10),
-                    EndedAt     = r.IsDBNull(11) ? null : r.GetString(11),
-                    Duration    = r.IsDBNull(12) ? null : r.GetString(12)
+                    Rank         = rank++,
+                    StudentId    = r.GetInt32(0),
+                    IdNumber     = r.GetString(1),
+                    FullName     = r.GetString(2),
+                    Course       = r.GetString(3),
+                    YearLevel    = r.GetString(4),
+                    SessionCount = r.GetInt32(5),
+                    TotalMinutes = minutes,
+                    TotalTime    = FormatMinutes(minutes)
                 });
             }
             return list;
+        }
+
+        private static string FormatMinutes(int minutes)
+        {
+            if (minutes <= 0) return "0m";
+            var h = minutes / 60;
+            var m = minutes % 60;
+            return h > 0 ? $"{h}h {m}m" : $"{m}m";
         }
 
         // ── Stats ─────────────────────────────────────────────────────────────
@@ -304,7 +398,7 @@ namespace Registration.Services
             cmd.CommandText = @"
                 SELECT id, id_number,
                        first_name || ' ' || last_name AS full_name,
-                       course, year_level, email, is_active
+                       course, year_level, email, is_active, sessions_left
                 FROM   students
                 ORDER  BY last_name, first_name";
 
@@ -314,13 +408,14 @@ namespace Registration.Services
             {
                 list.Add(new StudentSummary
                 {
-                    Id        = r.GetInt32(0),
-                    IdNumber  = r.GetString(1),
-                    FullName  = r.GetString(2),
-                    Course    = r.GetString(3),
-                    YearLevel = r.GetString(4),
-                    Email     = r.GetString(5),
-                    IsActive  = r.GetInt32(6) == 1
+                    Id           = r.GetInt32(0),
+                    IdNumber     = r.GetString(1),
+                    FullName     = r.GetString(2),
+                    Course       = r.GetString(3),
+                    YearLevel    = r.GetString(4),
+                    Email        = r.GetString(5),
+                    IsActive     = r.GetInt32(6) == 1,
+                    SessionsLeft = r.IsDBNull(7) ? 20 : r.GetInt32(7)
                 });
             }
             return list;
@@ -334,7 +429,6 @@ namespace Registration.Services
                 await using var conn = new SqliteConnection($"Data Source={_dbPath}");
                 await conn.OpenAsync();
 
-                // Delete in FK-safe order: sit_ins first (references students), then students, then announcements
                 var cmd = conn.CreateCommand();
                 cmd.CommandText = @"
                     DELETE FROM sit_ins;
@@ -342,7 +436,6 @@ namespace Registration.Services
                     DELETE FROM announcements;";
                 await cmd.ExecuteNonQueryAsync();
 
-                // Reset auto-increment counters so IDs restart from 1
                 var reset = conn.CreateCommand();
                 reset.CommandText = @"
                     DELETE FROM sqlite_sequence
@@ -357,7 +450,25 @@ namespace Registration.Services
             }
         }
 
-        // ── Shared query helper ───────────────────────────────────────────────
+        // ── Shared record mapper ──────────────────────────────────────────────
+        private static SitInRecord MapRecord(System.Data.Common.DbDataReader r) => new()
+        {
+            Id          = r.GetInt32(0),
+            StudentId   = r.GetInt32(1),
+            IdNumber    = r.GetString(2),
+            StudentName = r.GetString(3),
+            Course      = r.GetString(4),
+            YearLevel   = r.GetString(5),
+            Lab         = r.GetString(6),
+            PcNumber    = r.GetString(7),
+            Purpose     = r.GetString(8),
+            Status      = r.GetString(9),
+            StartedAt   = r.GetString(10),
+            EndedAt     = r.IsDBNull(11) ? null : r.GetString(11),
+            Duration    = r.IsDBNull(12) ? null : r.GetString(12)
+        };
+
+        // ── Shared query helper (for simple WHERE strings) ────────────────────
         private async Task<List<SitInRecord>> QueryRecordsAsync(string whereClause)
         {
             await using var conn = new SqliteConnection($"Data Source={_dbPath}");
@@ -378,24 +489,7 @@ namespace Registration.Services
             var list = new List<SitInRecord>();
             await using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())
-            {
-                list.Add(new SitInRecord
-                {
-                    Id          = r.GetInt32(0),
-                    StudentId   = r.GetInt32(1),
-                    IdNumber    = r.GetString(2),
-                    StudentName = r.GetString(3),
-                    Course      = r.GetString(4),
-                    YearLevel   = r.GetString(5),
-                    Lab         = r.GetString(6),
-                    PcNumber    = r.GetString(7),
-                    Purpose     = r.GetString(8),
-                    Status      = r.GetString(9),
-                    StartedAt   = r.GetString(10),
-                    EndedAt     = r.IsDBNull(11) ? null : r.GetString(11),
-                    Duration    = r.IsDBNull(12) ? null : r.GetString(12)
-                });
-            }
+                list.Add(MapRecord(r));
             return list;
         }
     }

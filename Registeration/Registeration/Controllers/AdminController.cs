@@ -6,13 +6,15 @@ namespace Registration.Controllers
 {
     public class AdminController : Controller
     {
-        private readonly IAdminService _admins;
-        private readonly ISitInService _sitIns;
+        private readonly IAdminService   _admins;
+        private readonly ISitInService   _sitIns;
+        private readonly IStudentService _students;
 
-        public AdminController(IAdminService admins, ISitInService sitIns)
+        public AdminController(IAdminService admins, ISitInService sitIns, IStudentService students)
         {
-            _admins = admins;
-            _sitIns = sitIns;
+            _admins   = admins;
+            _sitIns   = sitIns;
+            _students = students;
         }
 
         // GET: /Admin/Login
@@ -180,6 +182,34 @@ namespace Registration.Controllers
             return Json(new { active, today, completed, students });
         }
 
+        // ── Leaderboard endpoints ─────────────────────────────────────────────
+
+        // GET: /Admin/Leaderboard?topN=10
+        [HttpGet]
+        public async Task<IActionResult> Leaderboard(int topN = 10)
+        {
+            if (HttpContext.Session.GetString("AdminEmployeeId") == null)
+                return Unauthorized();
+
+            var entries = await _sitIns.GetLeaderboardAsync(topN);
+            return Json(entries);
+        }
+
+        // POST: /Admin/RewardSessions
+        [HttpPost]
+        public async Task<IActionResult> RewardSessions([FromBody] RewardSessionsRequest req)
+        {
+            if (HttpContext.Session.GetString("AdminEmployeeId") == null)
+                return Unauthorized();
+
+            if (req is null || req.StudentId <= 0 || req.Sessions <= 0)
+                return BadRequest(new { error = "Invalid student or session count." });
+
+            var (ok, error) = await _students.RewardSessionsAsync(req.StudentId, req.Sessions);
+            if (!ok) return BadRequest(new { error });
+            return Ok(new { message = $"✓ {req.Sessions} session(s) added successfully." });
+        }
+
         // ── Announcement endpoints ────────────────────────────────────────────
 
         // GET: /Admin/GetAnnouncements
@@ -261,6 +291,12 @@ namespace Registration.Controllers
         {
             public string Title { get; set; } = "";
             public string Body  { get; set; } = "";
+        }
+
+        public class RewardSessionsRequest
+        {
+            public int StudentId { get; set; }
+            public int Sessions  { get; set; }
         }
     }
 }

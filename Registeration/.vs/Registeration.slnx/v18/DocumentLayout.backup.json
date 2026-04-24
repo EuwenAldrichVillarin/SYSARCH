@@ -3,10 +3,6 @@
   "WorkspaceRootPath": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{DBBAAFEF-45B4-1199-C02E-1781C0C24A9F}|Registeration\\Registeration.csproj|c:\\users\\tt542\\downloads\\registeration\\registeration\\registeration\\views\\admin\\dashboard.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{DBBAAFEF-45B4-1199-C02E-1781C0C24A9F}|Registeration\\Registeration.csproj|solutionrelative:registeration\\views\\admin\\dashboard.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{DBBAAFEF-45B4-1199-C02E-1781C0C24A9F}|Registeration\\Registeration.csproj|c:\\users\\tt542\\downloads\\registeration\\registeration\\registeration\\models\\errorviewmodel.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DBBAAFEF-45B4-1199-C02E-1781C0C24A9F}|Registeration\\Registeration.csproj|solutionrelative:registeration\\models\\errorviewmodel.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -30,7 +26,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 4,
           "Children": [
             {
               "$type": "Bookmark",
@@ -38,32 +34,19 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "Dashboard.cshtml",
-              "DocumentMoniker": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\Registeration\\Views\\Admin\\Dashboard.cshtml",
-              "RelativeDocumentMoniker": "Registeration\\Views\\Admin\\Dashboard.cshtml",
-              "ToolTip": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\Registeration\\Views\\Admin\\Dashboard.cshtml",
-              "RelativeToolTip": "Registeration\\Views\\Admin\\Dashboard.cshtml",
-              "ViewState": "AgIAAJADAAAAAAAAAAAAALoDAAAJAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-04-17T02:16:20.378Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 1,
               "Title": "Index.cshtml",
               "DocumentMoniker": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\Registeration\\Views\\Registration\\Index.cshtml",
               "RelativeDocumentMoniker": "Registeration\\Views\\Registration\\Index.cshtml",
               "ToolTip": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\Registeration\\Views\\Registration\\Index.cshtml",
               "RelativeToolTip": "Registeration\\Views\\Registration\\Index.cshtml",
-              "ViewState": "AgIAAEMAAAAAAAAAAAAwwN4AAAAcAAAAAAAAAA==",
+              "ViewState": "AgIAAI4AAAAAAAAAAAAwwN4AAAAcAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
               "WhenOpened": "2026-03-27T00:29:13.324Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 2,
               "Title": "Login.cshtml",
               "DocumentMoniker": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\Registeration\\Views\\Account\\Login.cshtml",
               "RelativeDocumentMoniker": "Registeration\\Views\\Account\\Login.cshtml",
@@ -75,7 +58,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 3,
               "Title": "LoginModel.cs",
               "DocumentMoniker": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\Registeration\\Models\\LoginModel.cs",
               "RelativeDocumentMoniker": "Registeration\\Models\\LoginModel.cs",
@@ -87,15 +70,16 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "ErrorViewModel.cs",
               "DocumentMoniker": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\Registeration\\Models\\ErrorViewModel.cs",
               "RelativeDocumentMoniker": "Registeration\\Models\\ErrorViewModel.cs",
               "ToolTip": "C:\\Users\\tt542\\Downloads\\Registeration\\Registeration\\Registeration\\Models\\ErrorViewModel.cs",
               "RelativeToolTip": "Registeration\\Models\\ErrorViewModel.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-02-26T12:50:19.505Z"
+              "WhenOpened": "2026-02-26T12:50:19.505Z",
+              "EditorCaption": ""
             }
           ]
         }

@@ -190,6 +190,38 @@
         .rules-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         .dash-card.rules-card { grid-column: 1 / -1; }
 
+        /* ── Leaderboard ── */
+        .lb-card { grid-column: 1 / -1; padding: 0; overflow: hidden; }
+        .lb-table {
+            width: 100%; border-collapse: collapse; font-size: .85rem;
+        }
+        .lb-table th {
+            text-align: left; font-size: .7rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: .07em; color: var(--muted);
+            padding: .8rem 1.2rem; background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+        }
+        .lb-table td {
+            padding: .85rem 1.2rem; border-bottom: 1px solid #f1f5f9;
+            color: var(--text); vertical-align: middle;
+        }
+        .lb-table tr:last-child td { border-bottom: none; }
+        .lb-table tr:hover td { background: #fafcff; }
+        .lb-table tr.lb-highlight td { background: rgba(245,200,66,.06); }
+        .td-name { font-weight: 600; }
+        .td-id   { font-family: 'DM Mono', monospace; font-size: .78rem; color: var(--muted); }
+        .td-course { font-size: .8rem; color: var(--muted); }
+        .lb-bar-wrap { width: 90px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; }
+        .lb-bar      { height: 100%; border-radius: 3px; transition: width .6s ease; }
+        .lb-time     { font-family: 'DM Mono', monospace; font-size: .85rem; font-weight: 600; color: var(--navy); }
+        .lb-empty    { padding: 2.5rem 1rem; text-align: center; color: var(--muted); font-size: .88rem; }
+        .lb-empty-icon { font-size: 2rem; margin-bottom: .6rem; opacity: .5; }
+        .lb-you-badge {
+            display: inline-block; font-size: .62rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: .06em; background: rgba(14,165,160,.12); color: var(--teal);
+            border-radius: 50px; padding: .1rem .5rem; margin-left: .4rem; vertical-align: middle;
+        }
+
         @@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 
         @@media (max-width: 768px) {
@@ -366,6 +398,30 @@
                 </div>
             </div>
 
+            <!-- Leaderboard -->
+            <div class="dash-card lb-card">
+                <div class="dash-card-header">
+                    <h3>🏆 Sit-In Leaderboard</h3>
+                    <span class="badge-pill badge-teal" id="lbBadge">Top 10</span>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="lb-table" id="leaderboardTable">
+                        <thead>
+                            <tr>
+                                <th style="width:3rem;">Rank</th>
+                                <th>Student</th>
+                                <th>Course / Year</th>
+                                <th>Sessions</th>
+                                <th>Total Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody">
+                            <tr><td colspan="5"><div class="lb-empty"><div class="lb-empty-icon">⏳</div>Loading…</div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
@@ -538,5 +594,56 @@
             clickedTab.classList.add('active');
             document.getElementById('rules-' + panelId).classList.add('active');
         }
+
+        // ── Leaderboard ────────────────────────────────────────────────────
+        const myIdNumber = '@userIdNum';
+
+        async function loadLeaderboard() {
+            const tbody = document.getElementById('leaderboardBody');
+            try {
+                const res     = await fetch('/Home/Leaderboard?topN=10');
+                if (!res.ok) throw new Error('bad response');
+                const entries = await res.json();
+
+                if (!entries.length) {
+                    tbody.innerHTML = `<tr><td colspan="5"><div class="lb-empty"><div class="lb-empty-icon">🏆</div>No completed sit-in sessions yet.</div></td></tr>`;
+                    return;
+                }
+
+                const maxMin = entries[0].totalMinutes || 1;
+                const medals = ['🥇','🥈','🥉'];
+
+                tbody.innerHTML = entries.map((e, i) => {
+                    const pct       = Math.max(4, Math.round((e.totalMinutes / maxMin) * 100));
+                    const barColor  = i === 0 ? 'var(--gold)' : i === 1 ? '#a0a0b0' : i === 2 ? '#cd7f32' : 'var(--teal)';
+                    const medal     = medals[i] ?? `<span style="font-family:'DM Mono',monospace;font-size:.8rem;font-weight:700;color:var(--muted);">#${e.rank}</span>`;
+                    const isMe      = e.idNumber === myIdNumber;
+                    const youBadge  = isMe ? `<span class="lb-you-badge">You</span>` : '';
+                    return `
+                    <tr class="${isMe ? 'lb-highlight' : ''}">
+                        <td style="text-align:center;">${medal}</td>
+                        <td>
+                            <div class="td-name">${escHtml(e.fullName)}${youBadge}</div>
+                            <div class="td-id">${escHtml(e.idNumber)}</div>
+                        </td>
+                        <td><span class="td-course">${escHtml(e.course)}</span><br/>${escHtml(e.yearLevel)}</td>
+                        <td style="text-align:center;">${e.sessionCount}</td>
+                        <td>
+                            <div class="lb-time">${escHtml(e.totalTime)}</div>
+                            <div class="lb-bar-wrap" style="margin-top:.3rem;">
+                                <div class="lb-bar" style="width:${pct}%;background:${barColor};"></div>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+            } catch {
+                tbody.innerHTML = `<tr><td colspan="5"><div class="lb-empty"><div class="lb-empty-icon">⚠️</div>Could not load leaderboard.</div></td></tr>`;
+            }
+        }
+
+        // Initial load + refresh every 5 minutes
+        loadLeaderboard();
+        setInterval(loadLeaderboard, 300000);
     </script>
 }

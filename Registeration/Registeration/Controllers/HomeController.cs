@@ -7,10 +7,12 @@ namespace Registration.Controllers
     public class HomeController : Controller
     {
         private readonly IStudentService _students;
+        private readonly ISitInService   _sitIns;
 
-        public HomeController(IStudentService students)
+        public HomeController(IStudentService students, ISitInService sitIns)
         {
             _students = students;
+            _sitIns   = sitIns;
         }
 
         // GET /
@@ -103,6 +105,18 @@ namespace Registration.Controllers
             };
 
             return View(model);
+        }
+
+        // GET /Home/Leaderboard?topN=10
+        // Accessible to logged-in students
+        [HttpGet]
+        public async Task<IActionResult> Leaderboard(int topN = 10)
+        {
+            if (HttpContext.Session.GetString("UserEmail") == null)
+                return Unauthorized();
+
+            var entries = await _sitIns.GetLeaderboardAsync(topN);
+            return Json(entries);
         }
     }
 }
